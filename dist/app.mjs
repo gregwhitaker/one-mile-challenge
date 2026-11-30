@@ -8,7 +8,7 @@ const demoKey = "one-mile-challenge.demo.v1";
 const demoSeconds = 8;
 const key = demoMode ? demoKey : "one-mile-challenge.trip.v1";
 const tripStorage = () => demoMode ? sessionStorage : localStorage;
-const initialTrip = () => demoMode ? beginDemoRound() : newTrip();
+const initialTrip = () => demoMode ? beginDemoRound() : newTrip([]);
 const tabId = makeId();
 let storageAvailable = true;
 function readStored() {
@@ -78,7 +78,10 @@ window.addEventListener("storage", event => {
 function patchRound(values, draw = true) {
   return trip.round && commit({ ...trip, round: { ...trip.round, ...values } }, draw);
 }
-function focusHeading() { byId("title").focus({ preventScroll: true }); }
+function focusHeading() {
+  const heading = byId("setup-view").hidden ? byId("title") : byId("setup-title");
+  heading.focus();
+}
 
 function stopHardware() {
   generation++;
@@ -380,6 +383,15 @@ function guessesText() { return trip.players.map(p => p.name + " guessed " + tri
 
 function render() {
   const round = trip.round;
+  const settingUp = !demoMode && !round && trip.completed === 0;
+  byId("setup-view").hidden = !settingUp;
+  byId("game-view").hidden = settingUp;
+  byId("storage-note").hidden = storageAvailable;
+  if (settingUp) {
+    byId("menu").hidden = true;
+    fillRoster(setupRoster, trip.players);
+    return;
+  }
   const phase = !round || peek ? "score" : round.phase;
   const number = trip.completed + 1;
   byId("title").textContent = { score: demoMode ? "Demo scoreboard" : "Trip scoreboard", guess: "Make your guesses",
@@ -403,12 +415,10 @@ function render() {
   byId("demo-sightings").hidden = !demoMode || (phase !== "ride" && phase !== "count");
   byId("score-switch").hidden = true;
   for (const section of ["guess","ride","count"]) byId(section + "-panel").hidden = phase !== section;
-  byId("first-tip").hidden = phase !== "score" || trip.completed !== 0 || peek;
   byId("rules").hidden = phase === "ride" || phase === "count";
   byId("tie-rule").hidden = phase !== "guess";
   byId("minor-actions").hidden = demoMode || !round || peek;
   byId("retry").hidden = true;
-  byId("storage-note").hidden = storageAvailable;
   const primary = byId("primary");
   const riding = phase === "ride" && (demoMode || watching);
   primary.classList.toggle("secondary", riding);
@@ -518,41 +528,48 @@ byId("confirm").addEventListener("click", () => {
   apply?.();
 });
 
-const roster = byId("player-fields");
-function numberRoster() {
+const setupRoster = byId("setup-fields");
+const editRoster = byId("player-fields");
+
+function numberRoster(roster) {
   [...roster.children].forEach((row, i) => {
     row.querySelector("label").textContent = "Player " + (i + 1);
     const remove = row.querySelector("button");
-    remove.disabled = roster.children.length <= 2;
+    remove.hidden = roster.children.length <= 2;
     remove.setAttribute("aria-label", "Remove player " + (i + 1));
   });
 }
-function appendPlayer(id, name) {
-  const row = document.createElement("div");
-  row.className = "roster-row";
+function appendPlayer(roster, id, name) {
+  const row = instantiate("player-template");
   row.dataset.player = id;
-  const label = document.createElement("label");
-  const inputs = document.createElement("div");
-  inputs.className = "roster-inputs";
-  const input = document.createElement("input");
-  input.className = "name-input";
-  input.id = "name-" + id;
-  input.required = true;
-  input.maxLength = 24;
-  input.autocomplete = "off";
+  const input = row.querySelector("input");
+  input.id = roster.id + "-" + id;
   input.value = name;
   input.addEventListener("input", () => input.setCustomValidity(""));
-  label.htmlFor = input.id;
-  const remove = document.createElement("button");
-  remove.type = "button"; remove.className = "secondary"; remove.textContent = "Remove";
-  remove.addEventListener("click", () => { if (roster.children.length > 2) { row.remove(); numberRoster(); } });
-  inputs.append(input, remove);
-  row.append(label, inputs);
+  row.querySelector("label").htmlFor = input.id;
+  row.querySelector("button").addEventListener("click", () => {
+    if (roster.children.length <= 2) return;
+    const neighbor = row.nextElementSibling ?? row.previousElementSibling;
+    row.remove();
+    numberRoster(roster);
+    neighbor.querySelector("input").focus();
+  });
   roster.append(row);
-  numberRoster();
   return input;
 }
-function draftPlayers() {
+function fillRoster(roster, players) {
+  roster.replaceChildren();
+  for (const p of players) appendPlayer(roster, p.id, p.name);
+  while (roster.children.length < 2) appendPlayer(roster, makeId(), "");
+  numberRoster(roster);
+}
+function addPlayer(roster, name) {
+  const input = appendPlayer(roster, makeId(), name);
+  numberRoster(roster);
+  input.focus();
+  input.select();
+}
+function draftPlayers(roster) {
   const players = [];
   for (const row of roster.children) {
     const input = row.querySelector("input");
@@ -563,18 +580,24 @@ function draftPlayers() {
   }
   return players;
 }
+byId("setup-add").addEventListener("click", () => addPlayer(setupRoster, ""));
+byId("setup-form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (byId("setup-view").hidden) return;
+  const players = draftPlayers(setupRoster);
+  if (players && commit(beginRound(newTrip(players, trip.chime)))) focusHeading();
+});
 byId("menu").addEventListener("click", () => {
   if (trip.round) { peek = true; scoreScope = "trip"; render(); focusHeading(); return; }
-  roster.replaceChildren();
-  for (const p of trip.players) appendPlayer(p.id, p.name);
+  fillRoster(editRoster, trip.players);
   byId("new-trip").hidden = trip.completed === 0;
   byId("players-dialog").showModal();
 });
-byId("add-player").addEventListener("click", () => appendPlayer(makeId(), "Player " + (roster.children.length + 1)).select());
+byId("add-player").addEventListener("click", () => addPlayer(editRoster, "Player " + (editRoster.children.length + 1)));
 byId("close-players").addEventListener("click", () => byId("players-dialog").close());
 byId("players-form").addEventListener("submit", event => {
   event.preventDefault();
-  const players = draftPlayers();
+  const players = draftPlayers(editRoster);
   if (!players || trip.round) return;
   const save = () => {
     byId("players-dialog").close();
@@ -585,7 +608,7 @@ byId("players-form").addEventListener("submit", event => {
   else save();
 });
 byId("new-trip").addEventListener("click", () => {
-  const players = draftPlayers();
+  const players = draftPlayers(editRoster);
   if (!players || trip.round) return;
   confirmChange("Start a new trip?", "All selected players will start at zero points on mile 1.", "Start new trip", () => {
     byId("players-dialog").close();

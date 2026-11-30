@@ -17,10 +17,30 @@
   <div class="cabinet">
     <header class="masthead">
       <span class="brand"><span class="steel-ball brand-ball" aria-hidden="true"></span>One-Mile Challenge</span>
-      <button id="menu" class="secondary" type="button">Players</button>
+      <button id="menu" class="secondary" type="button" hidden>Players</button>
       <a id="exit-demo" class="secondary" href="./" hidden>Exit demo</a>
     </header>
-    <main>
+    <main id="setup-view" aria-labelledby="setup-title" hidden>
+      <div class="trim setup-marquee">
+        <div class="glass">
+          <div class="lamps" aria-hidden="true"></div>
+          <h1 id="setup-title" tabindex="-1">Who’s playing?</h1>
+          <p>Guess how many red cars, buses or signs you’ll spot in one mile.</p>
+          <div class="pin-deck" aria-hidden="true"><i class="paddle"></i><i class="paddle right"></i><i class="steel-ball play-ball"></i></div>
+        </div>
+      </div>
+      <form id="setup-form">
+        <fieldset class="setup-players">
+          <legend>Players <span>2 or more</span></legend>
+          <div id="setup-fields"></div>
+          <button id="setup-add" class="secondary add-player" type="button"><span aria-hidden="true">+</span> Add player</button>
+        </fieldset>
+        <div class="setup-actions">
+          <button class="primary" type="submit">Start game</button>
+        </div>
+      </form>
+    </main>
+    <main id="game-view" aria-labelledby="title" hidden>
       <div class="intro">
         <p class="eyebrow" id="mile-label">Ready for mile 1</p>
         <h1 id="title" tabindex="-1">Trip scoreboard</h1>
@@ -78,7 +98,6 @@
       </section>
 
       <div class="controls">
-        <p id="first-tip" class="how-to">Guess how many red cars you’ll spot in one mile. Tap the counter each time one goes by.</p>
         <p id="rules" class="rules">Exact guess <strong>+2</strong> <span aria-hidden="true">·</span> Closest guess <strong>+1</strong><span id="tie-rule" hidden> · Tied winners each score.</span></p>
         <button id="primary" class="primary" type="button">Play first mile</button>
         <div class="minor-actions" id="minor-actions" hidden>
@@ -86,10 +105,10 @@
           <button id="discard" class="quiet-button" type="button">Cancel mile</button>
         </div>
       </div>
-      <p id="storage-note" class="help" hidden>This browser can keep the trip only while this page is open.</p>
-      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="announcement"></div>
-      <noscript>Turn on JavaScript to play the One-Mile Challenge.</noscript>
     </main>
+    <p id="storage-note" class="help" hidden>This browser can keep the trip only while this page is open.</p>
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="announcement"></div>
+    <noscript>Turn on JavaScript to play the One-Mile Challenge.</noscript>
   </div>
 
   <dialog id="players-dialog" aria-labelledby="players-title">
@@ -108,6 +127,15 @@
 
   <template id="readout-template">
     <div class="reading" role="listitem"><span class="player-name"></span><strong class="digits"></strong><span class="point-detail"></span></div>
+  </template>
+  <template id="player-template">
+    <div class="roster-row">
+      <label></label>
+      <div class="roster-inputs">
+        <input class="name-input" type="text" placeholder="Name or nickname" maxlength="24" autocomplete="off" required>
+        <button class="secondary" type="button">Remove</button>
+      </div>
+    </div>
   </template>
   <template id="stepper-template">
     <div class="entry">
