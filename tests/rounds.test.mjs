@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MileMeter, MILE_METERS, segmentMeters } from "../dist/gps.mjs";
-import { beginDemoRound, beginRound, changeSightingCount, demoSightings, finishRound, newTrip, readTrip, topics } from "../dist/game.mjs";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, newTrip, readTrip, topics } from "../dist/game.mjs";
 
 const base = 1_800_000_000_000;
 const degreesPerMeter = 180 / (Math.PI * 6371008.8);
@@ -198,4 +198,39 @@ test("exact and equally close winners each score once, with totals surviving rel
   assert.equal(third.completed, 3);
   assert.equal(third.last.actual, 0);
   assert.deepEqual(readTrip(JSON.stringify(third)), third);
+});
+
+test("final standings use cumulative totals, give equal scores the same place and preserve roster order", () => {
+  const players = ["Kai", "Luz", "Sam", "Bea"].map(name => ({ id: name, name }));
+  const first = finishRound(ready(newTrip(players), [0, 2, 1, 3], 2));
+  const places = trip => finalStandings(trip.players).map(p => [p.name, p.points, p.place]);
+  assert.deepEqual(places(first), [["Luz", 2, 1], ["Kai", 0, 2], ["Sam", 0, 2], ["Bea", 0, 2]]);
+  const second = finishRound(ready(first, [7, 6, 7, 6], 7));
+  const ended = endTrip(second);
+  assert.deepEqual(places(ended), [["Kai", 2, 1], ["Luz", 2, 1], ["Sam", 2, 1], ["Bea", 0, 4]]);
+  assert.deepEqual(first.players.map(p => p.name), players.map(p => p.name));
+  assert.equal(second.ended, false);
+  assert.deepEqual(readTrip(JSON.stringify(ended)), ended);
+  assert.equal(endTrip(ended), ended);
+  assert.equal(beginRound(ended), ended);
+  assert.equal(beginDemoRound(ended), ended);
+});
+
+test("ending an older trip mid-mile keeps earned points and closes the unfinished round", () => {
+  const scored = finishRound(ready(newTrip(), [2, 4], 2));
+  const old = beginRound(scored);
+  delete old.ended;
+  const restored = readTrip(JSON.stringify(old));
+  assert.equal(restored.ended, false);
+  const ended = endTrip(restored);
+  assert.equal(ended.ended, true);
+  assert.equal(ended.round, null);
+  assert.equal(ended.completed, 1);
+  assert.deepEqual(ended.last, scored.last);
+  assert.deepEqual(ended.players, scored.players);
+  const fresh = newTrip(ended.players, ended.chime);
+  assert.equal(fresh.ended, false);
+  const earlyFinish = endTrip(beginRound(fresh));
+  assert.deepEqual(finalStandings(earlyFinish.players).map(p => [p.place, p.points]), [[1, 0], [1, 0]]);
+  assert.deepEqual(readTrip(JSON.stringify(earlyFinish)), earlyFinish);
 });

@@ -55,6 +55,22 @@ h2 { font-size: 1.45rem; line-height: 1.2; letter-spacing: -.045em; }
 #score-switch { display: flex; width: max-content; max-width: 100%; margin: 1.15rem auto 0; padding: 2px; border: 1px solid var(--edge); background: var(--field); border-radius: 24px; }
 #score-switch button { color: var(--ink); padding: .32rem .95rem; font-size: .88rem; border: 0; border-radius: 21px; background: transparent; }
 #score-switch [aria-pressed=true] { color: var(--main-ink); background: var(--main); font-weight: 650; }
+#winner-display { padding: .55rem 1rem .2rem; text-align: center; }
+#winner-label { display: flex; align-items: center; justify-content: center; gap: .7rem; color: var(--led); }
+#winner-label::before,#winner-label::after {
+  content: ""; width: 1.5rem; height: 8px; flex: none;
+  background: repeating-conic-gradient(var(--led) 0 25%,transparent 0 50%) 0 0/8px 8px;
+}
+#winner-names { margin: .4rem 0 .15rem; color: var(--title); font-size: clamp(1.9rem,7vw,3rem); line-height: 1.1; overflow-wrap: anywhere; }
+#winner-total { color: var(--quiet); font-weight: 600; }
+#standings { width: 100%; margin-top: 1.5rem; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+#standings :is(th,td) { padding: .65rem .5rem; border-bottom: 1px solid #506796; overflow-wrap: anywhere; }
+#standings thead th { font-size: .88rem; font-weight: 500; color: var(--quiet); }
+#standings tr > :first-child { width: 4rem; }
+#standings tr > :last-child { text-align: right; }
+#standings tbody th { font-weight: 600; }
+#standings .first-place { color: var(--title); background: #2c477e; }
+#standings .first-place td:last-child { font-weight: 750; }
 .controls { display: grid; gap: .7rem; margin-top: 1.4rem; }
 .rules { color: var(--quiet); font-size: .91rem; } .rules strong { color: var(--ink); } .rules span { margin-inline: .2rem; }
 .primary,.secondary,.quiet-button { border-radius: .7rem; font-weight: 650; }

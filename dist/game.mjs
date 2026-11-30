@@ -73,14 +73,14 @@ export const makeId = () => globalThis.crypto?.randomUUID?.() ??
 
 export function newTrip(players, chime = true) {
   return {
-    version: 1, completed: 0, round: null, last: null, drawnTopics: [], chime,
+    version: 1, completed: 0, ended: false, round: null, last: null, drawnTopics: [], chime,
     players: players ? players.map(p => ({ id: p.id, name: p.name, points: 0 })) :
       [1, 2].map(n => ({ id: makeId(), name: "Player " + n, points: 0 }))
   };
 }
 
 export function beginRound(trip) {
-  if (trip.round) return trip;
+  if (trip.ended || trip.round) return trip;
   const history = trip.drawnTopics ?? (trip.last ? [trip.last.topic] : []);
   const newCycle = history.length === topics.length;
   // At the cycle boundary the last draw becomes eligible again after one mile.
@@ -93,8 +93,8 @@ export function beginRound(trip) {
 }
 
 export function beginDemoRound(trip = newTrip([{ id: "maya", name: "Maya" }, { id: "leo", name: "Leo" }])) {
-  if (trip.round) return trip;
   const next = beginRound(trip);
+  if (next === trip) return trip;
   const guesses = Object.fromEntries(trip.players.map((p, i) => [p.id, i % 2 === 0 ? 4 : 2]));
   return { ...next, round: { ...next.round, guesses } };
 }
@@ -125,11 +125,27 @@ export function finishRound(trip) {
     players: trip.players.map((p, i) => ({ ...p, points: p.points + results[i].earned })) };
 }
 
+export function endTrip(trip) {
+  if (trip.ended || trip.players.length < 2) return trip;
+  return { ...trip, ended: true, round: null };
+}
+
+export function finalStandings(players) {
+  const sorted = [...players].sort((a, b) => b.points - a.points);
+  let place = 0;
+  return sorted.map((player, index) => {
+    if (index === 0 || player.points !== sorted[index - 1].points) place = index + 1;
+    return { ...player, place };
+  });
+}
+
 export function readTrip(raw) {
   if (!raw) return null;
   try {
     const s = JSON.parse(raw);
     if (s?.version !== 1 || !validPoints(s.completed) || !Array.isArray(s.players) || s.players.length < 2) return null;
+    if (s.ended === undefined) s.ended = false;
+    if (typeof s.ended !== "boolean" || (s.ended && s.round !== null)) return null;
     const ids = new Set();
     for (const p of s.players) {
       if (!p || typeof p.id !== "string" || !p.id || ids.has(p.id) || typeof p.name !== "string" ||

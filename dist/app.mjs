@@ -1,4 +1,4 @@
-import { beginDemoRound, beginRound, changeSightingCount, demoSightings, finishRound, makeId, newTrip, readTrip, titleCase, topics, validCount } from "./game.mjs";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, makeId, newTrip, readTrip, titleCase, topics, validCount } from "./game.mjs";
 import { MILE_METERS, MileMeter } from "./gps.mjs";
 
 const byId = id => document.getElementById(id);
@@ -43,6 +43,7 @@ function adopt(raw) {
   }
   peek = false;
   scoreScope = "trip";
+  confirmAction = null;
   for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
   render();
 }
@@ -340,6 +341,29 @@ function renderScores() {
   for (const button of document.querySelectorAll("[data-scope]")) button.setAttribute("aria-pressed", button.dataset.scope === scoreScope);
 }
 
+function renderFinalStandings() {
+  const standings = finalStandings(trip.players);
+  const winners = standings.filter(player => player.place === 1);
+  const tied = winners.length > 1;
+  const points = winners[0].points;
+  byId("winner-label").textContent = tied ? "Tied for first" : "Winner";
+  byId("winner-names").textContent = new Intl.ListFormat("en").format(winners.map(player => player.name));
+  byId("winner-total").textContent = points + (points === 1 ? " point" : " points") + (tied ? " each" : "");
+
+  const body = byId("standing-rows");
+  body.replaceChildren();
+  for (const player of standings) {
+    const row = body.insertRow();
+    row.classList.toggle("first-place", player.place === 1);
+    row.insertCell().textContent = player.place;
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = player.name;
+    row.append(name);
+    row.insertCell().textContent = player.points;
+  }
+}
+
 function stepper(id, labelText, value, fieldName, saveValue) {
   const row = instantiate("stepper-template");
   const label = row.querySelector("label");
@@ -384,7 +408,7 @@ function guessesText() { return trip.players.map(p => p.name + " guessed " + tri
 
 function render() {
   const round = trip.round;
-  const settingUp = !demoMode && !round && trip.completed === 0;
+  const settingUp = !demoMode && !trip.ended && !round && trip.completed === 0;
   byId("setup-view").hidden = !settingUp;
   byId("game-view").hidden = settingUp;
   byId("storage-note").hidden = storageAvailable;
@@ -393,12 +417,14 @@ function render() {
     fillRoster(setupRoster, trip.players);
     return;
   }
-  const phase = !round || peek ? "score" : round.phase;
+  const phase = trip.ended ? "final" : (peek ? "score" : round?.phase ?? "score");
   const number = trip.completed + 1;
-  byId("title").textContent = { score: demoMode ? "Demo scoreboard" : "Trip scoreboard", guess: "Make your guesses",
+  byId("title").textContent = { final: "Final standings", score: demoMode ? "Demo scoreboard" : "Trip scoreboard", guess: "Make your guesses",
     ride: round ? "Spot " + topics[round.topic][1] + "!" : "", count: "Mile complete!" }[phase];
-  const mileLabel = phase === "score" ? (trip.completed ? "After mile " + trip.completed : "Ready for mile 1")
-    : "Mile " + number + (phase === "ride" && !demoMode ? " · GPS round" : "");
+  let mileLabel = "Mile " + number;
+  if (phase === "final") mileLabel = "Trip complete · " + trip.completed + (trip.completed === 1 ? " mile scored" : " miles scored");
+  else if (phase === "score") mileLabel = trip.completed ? "After mile " + trip.completed : "Ready for mile 1";
+  else if (phase === "ride" && !demoMode) mileLabel += " · GPS round";
   byId("mile-label").textContent = (demoMode ? "Demo · " : "") + mileLabel;
   const sub = byId("subtitle");
   sub.hidden = !(phase === "score" && trip.last);
@@ -407,16 +433,19 @@ function render() {
     sub.textContent = actual + " " + topics[topic][actual === 1 ? 0 : 1] + " spotted";
   }
   const menu = byId("menu");
-  menu.hidden = demoMode || (peek && !!round);
+  menu.hidden = demoMode || trip.ended || (peek && !!round);
   menu.textContent = round ? "Trip score" : "Players";
-  byId("backglass").hidden = !["score","ride"].includes(phase);
+  byId("backglass").hidden = !["score","ride","final"].includes(phase);
+  byId("winner-display").hidden = phase !== "final";
+  byId("standings").hidden = phase !== "final";
+  byId("end-trip").hidden = phase !== "score";
   byId("readings").hidden = phase !== "score";
   byId("odometer").hidden = phase !== "ride";
   byId("spot-counter").hidden = phase !== "ride";
   byId("demo-sightings").hidden = !demoMode || (phase !== "ride" && phase !== "count");
   byId("score-switch").hidden = true;
   for (const section of ["guess","ride","count"]) byId(section + "-panel").hidden = phase !== section;
-  byId("rules").hidden = phase === "ride" || phase === "count";
+  byId("rules").hidden = phase !== "guess" && phase !== "score";
   byId("tie-rule").hidden = phase !== "guess";
   byId("minor-actions").hidden = demoMode || !round || peek;
   byId("retry").hidden = true;
@@ -424,7 +453,10 @@ function render() {
   const riding = phase === "ride" && (demoMode || watching);
   primary.classList.toggle("secondary", riding);
   primary.classList.toggle("primary", !riding);
-  if (phase === "score") {
+  if (phase === "final") {
+    renderFinalStandings();
+    primary.textContent = demoMode ? "Start a new demo" : "Start a new trip";
+  } else if (phase === "score") {
     renderScores();
     if (peek) primary.textContent = "Back to mile " + number;
     else if (demoMode) primary.textContent = "Play another demo mile";
@@ -473,6 +505,7 @@ for (const button of document.querySelectorAll("[data-scope]")) button.addEventL
 });
 
 byId("primary").addEventListener("click", () => {
+  if (trip.ended) { requestNewTrip(trip.players); return; }
   if (peek) { peek = false; render(); focusHeading(); return; }
   if (!trip.round) {
     scoreScope = "trip";
@@ -497,6 +530,22 @@ byId("primary").addEventListener("click", () => {
       announce(trip.players.map(p => p.name + " has " + p.points + (demoMode ? " demo points." : " trip points.")).join(" "));
     }
   }
+});
+byId("end-trip").addEventListener("click", () => {
+  const roundId = trip.round?.id;
+  function finish() {
+    if (trip.ended || trip.round?.id !== roundId) return;
+    if (!commit(endTrip(trip))) return;
+    stopDemoClock();
+    stopHardware();
+    peek = false;
+    scoreScope = "trip";
+    focusHeading();
+    announce([byId("winner-label").textContent, byId("winner-names").textContent, byId("winner-total").textContent].join(". "));
+  }
+  if (roundId) {
+    confirmChange("End this trip?", "Ending the trip discards the unscored mile. You’ll see the standings from scored miles.", "End trip", finish);
+  } else finish();
 });
 byId("retry").addEventListener("click", startGPS);
 byId("discard").addEventListener("click", () => {
@@ -606,14 +655,19 @@ byId("players-form").addEventListener("submit", event => {
   if (removed.length) confirmChange("Remove scored players?", "Saving this list removes the trip points for " + removed.map(p => p.name).join(", ") + ".", "Save list", save);
   else save();
 });
+function requestNewTrip(players) {
+  const game = demoMode ? "demo" : "trip";
+  confirmChange("Start a new " + game + "?", "All selected players will start at zero points on mile 1.", "Start new " + game, () => {
+    const editor = byId("players-dialog");
+    if (editor.open) editor.close();
+    scoreScope = "trip"; peek = false;
+    const fresh = newTrip(players, trip.chime);
+    if (commit(demoMode ? beginDemoRound(fresh) : fresh)) focusHeading();
+  });
+}
 byId("new-trip").addEventListener("click", () => {
   const players = draftPlayers(editRoster);
-  if (!players || trip.round) return;
-  confirmChange("Start a new trip?", "All selected players will start at zero points on mile 1.", "Start new trip", () => {
-    byId("players-dialog").close();
-    scoreScope = "trip"; peek = false;
-    if (commit(newTrip(players, trip.chime))) focusHeading();
-  });
+  if (players && !trip.round) requestNewTrip(players);
 });
 
 // A direct demo visit starts on guesses. Keep its draw even if the page reloads before the first tap.

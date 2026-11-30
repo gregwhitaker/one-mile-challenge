@@ -49,6 +49,11 @@
         <div class="glass">
           <div class="lamps" aria-hidden="true"></div>
           <div id="readings" class="readings" role="list" aria-label="Players’ scores"></div>
+          <div id="winner-display" hidden>
+            <p id="winner-label" class="eyebrow"></p>
+            <h2 id="winner-names"></h2>
+            <p id="winner-total"></p>
+          </div>
           <div id="odometer" class="odometer" hidden>
             <p class="meter-label">Distance traveled</p>
             <div class="meter-number"><strong class="digits" id="distance">0.00</strong><span>mi</span></div>
@@ -58,6 +63,10 @@
           <div class="pin-deck" aria-hidden="true"><i class="paddle"></i><i class="paddle right"></i><i class="steel-ball play-ball"></i></div>
         </div>
       </section>
+      <table id="standings" aria-label="Final standings by total points" hidden>
+        <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Points</th></tr></thead>
+        <tbody id="standing-rows"></tbody>
+      </table>
       <section class="spot-counter" id="spot-counter" aria-label="Sighting counter" hidden>
         <div class="spot-readout">
           <label for="spot-count">Your count</label>
@@ -100,6 +109,7 @@
       <div class="controls">
         <p id="rules" class="rules">Exact guess <strong>+2</strong> <span aria-hidden="true">·</span> Closest guess <strong>+1</strong><span id="tie-rule" hidden> · Tied winners each score.</span></p>
         <button id="primary" class="primary" type="button">Play first mile</button>
+        <button id="end-trip" class="secondary" type="button" hidden>End trip</button>
         <div class="minor-actions" id="minor-actions" hidden>
           <button id="retry" class="quiet-button" type="button" hidden>Retry GPS</button>
           <button id="discard" class="quiet-button" type="button">Cancel mile</button>

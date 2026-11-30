@@ -4,6 +4,8 @@ A mobile road-trip game with a Blue ice pinball scoreboard. On **Who’s playing
 
 Append `?mode=demo` to the game URL to play an eight-second simulated drive. Use the sample guesses or change them. You can tap the clicker for each sighting or just watch to use the sample count. Select **Score this mile** to see the scoreboard. Demo scores stay in the tab’s session storage. **Exit demo** returns to the real trip.
 
+Select **End trip** on the scoreboard to see everyone’s final points. The highest total wins, and players with the same total share a place. Ending during a mile asks before discarding that unscored round. Final standings stay saved until you start a new trip.
+
 ## Run locally
 
 Run the following from this directory with Node.js, npm and Python 3 installed.
