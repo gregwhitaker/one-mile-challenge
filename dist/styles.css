@@ -19,6 +19,7 @@ h1:focus { outline: none; }
 h1,h2,p,fieldset { margin: 0; }
 .cabinet { width: min(100%,37rem); margin-inline: auto; border-radius: 1.5rem; overflow: hidden; border: 1px solid #7895c9; background: var(--cabinet); box-shadow: 0 1.2rem 5rem #060d2280, inset 0 0 0 1px #ffffff0f; }
 .masthead { min-height: 3.6rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .45rem clamp(1rem,4vw,1.75rem); border-bottom: 1px solid #506da2; background: var(--bar); }
+.cabinet:has(> #start-view:not([hidden])) > .masthead { display: none; }
 .brand { font-size: 1.05rem; font-weight: 750; letter-spacing: -.04em; }
 main { padding: 1.35rem clamp(1rem,4vw,2.25rem) 1.8rem; }
 .intro { text-align: center; margin: 0 0 1.1rem; }
@@ -158,6 +159,7 @@ dialog::backdrop { background: #090f24b0; }
   body { background: var(--cabinet); padding: 0; }
   .cabinet { width: 100%; min-height: 100vh; min-height: 100svh; border: 0; border-radius: 0; box-shadow: none; }
   .masthead { padding-top: max(.45rem,env(safe-area-inset-top)); }
+  #start-view { padding-top: max(1.35rem,env(safe-area-inset-top)); }
   main { padding-bottom: max(1.6rem,env(safe-area-inset-bottom)); }
 }
 @media (max-width: 350px) { .brand { font-size: .93rem; } .masthead { gap: .35rem; } }
