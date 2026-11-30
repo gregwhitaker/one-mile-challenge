@@ -16,6 +16,16 @@ npm start
 
 Open [the local game](http://127.0.0.1:4173/). For a phone, serve the contents of `dist/` over HTTPS and open the game directly in the phone’s browser. The game uses the browser’s permission-based location API. [Geolocation specification](https://www.w3.org/TR/geolocation/)
 
+## Deploy to GitHub Pages
+
+The [GitHub Actions workflow](.github/workflows/pages.yml) runs `npm test` on Node.js 24, then publishes the contents of `dist/` to GitHub Pages. The site is plain HTML, CSS and JavaScript with no dependencies to install or build step. Asset URLs are relative, so the game works under the repository’s `/one-mile-challenge/` path.
+
+1. Open the repository’s [Pages settings](https://github.com/gregwhitaker/one-mile-challenge/settings/pages). Under **Build and deployment → Source**, select **GitHub Actions**. This is a one-time setup.
+2. Commit and push these files to `main`. Each subsequent push to `main` runs the tests and deploys only if they pass.
+3. Follow **Deploy to GitHub Pages** in the repository’s **Actions** tab. After a successful deployment, open [One-Mile Challenge](https://gregwhitaker.github.io/one-mile-challenge/) or [the demo](https://gregwhitaker.github.io/one-mile-challenge/?mode=demo).
+
+To redeploy manually, select **Actions → Deploy to GitHub Pages → Run workflow** and choose `main`. Pull requests targeting `main` run the tests without deploying. Manual runs on other branches also only run the tests. The workflow uses GitHub’s built-in token; no custom secrets are needed.
+
 ## Tracking and storage
 
 The first accurate fix anchors a round. Each subsequent accepted segment adds to the distance traveled, including turns and return trips. The finish line is 1,609.344 meters. The meter filters imprecise fixes, movement within the accuracy radius, stale readings and implausible jumps.
