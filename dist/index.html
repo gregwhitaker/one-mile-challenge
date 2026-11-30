@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#142347">
-  <meta name="description" content="Guess what you'll spot over a real GPS mile and keep the family score on a pinball scoreboard.">
+  <meta name="description" content="Guess what you'll spot over a real GPS mile and keep score for everyone on the trip.">
   <title>One-Mile Challenge</title>
   <link rel="canonical" href="https://blue-ice-one-mile-challenge.adept-dace-0932.chatgpt.site/">
   <link rel="icon" href="data:,">
@@ -16,7 +16,7 @@
 <body>
   <div class="cabinet">
     <header class="masthead">
-      <span class="brand"><span class="steel-ball brand-ball" aria-hidden="true"></span>One-Mile Challenge</span>
+      <span class="brand">One-Mile Challenge</span>
       <button id="menu" class="secondary" type="button" hidden>Players</button>
       <a id="exit-demo" class="secondary" href="./" hidden>Exit demo</a>
     </header>
@@ -26,7 +26,6 @@
           <div class="lamps" aria-hidden="true"></div>
           <h1 id="setup-title" tabindex="-1">Who’s playing?</h1>
           <p>Each mile brings a surprise target. Guess how many you’ll spot along the way.</p>
-          <div class="pin-deck" aria-hidden="true"><i class="paddle"></i><i class="paddle right"></i><i class="steel-ball play-ball"></i></div>
         </div>
       </div>
       <form id="setup-form">
@@ -45,7 +44,7 @@
         <p id="subtitle" class="subtle" hidden></p>
       </div>
 
-      <section class="trim" id="backglass" aria-label="Pinball display">
+      <section class="trim" id="backglass" aria-label="Trip display">
         <div class="glass">
           <div class="lamps" aria-hidden="true"></div>
           <div id="readings" class="readings" role="list" aria-label="Players’ scores"></div>
@@ -60,7 +59,6 @@
             <div class="meter-track" id="progress" role="progressbar" aria-label="Mile traveled" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
             <div class="meter-scale"><span>Start</span><span>1 mile</span></div>
           </div>
-          <div class="pin-deck" aria-hidden="true"><i class="paddle"></i><i class="paddle right"></i><i class="steel-ball play-ball"></i></div>
         </div>
       </section>
       <table id="standings" aria-label="Final standings by total points" hidden>
