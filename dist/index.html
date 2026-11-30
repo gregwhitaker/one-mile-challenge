@@ -17,24 +17,52 @@
   <div class="cabinet">
     <header class="masthead">
       <span class="brand">One-Mile Challenge</span>
+      <button id="setup-back" class="secondary" type="button" hidden><span aria-hidden="true">←</span> Back</button>
       <button id="menu" class="secondary" type="button" hidden>Players</button>
       <a id="exit-demo" class="secondary" href="./" hidden>Exit demo</a>
     </header>
+    <main id="start-view" aria-labelledby="start-title">
+      <div class="trim setup-marquee start-marquee">
+        <div class="glass">
+          <div class="lamps" aria-hidden="true"></div>
+          <p class="eyebrow">Make the journey a game</p>
+          <h1 id="start-title" tabindex="-1">One-Mile<br>Challenge</h1>
+          <div class="start-mile" aria-hidden="true"><span class="digits">1.00</span><span>mile. Anyone’s game.</span></div>
+          <p>Guess what you’ll spot.<br>See who gets closest.</p>
+        </div>
+      </div>
+      <ol class="how-to-play" aria-label="How to play">
+        <li><span aria-hidden="true">01</span><strong>Guess</strong><small>Pick your count</small></li>
+        <li><span aria-hidden="true">02</span><strong>Spot</strong><small>Watch for sights</small></li>
+        <li><span aria-hidden="true">03</span><strong>Score</strong><small>Closest wins</small></li>
+      </ol>
+      <div id="saved-trip" class="saved-trip" hidden>
+        <p class="eyebrow" id="saved-trip-label">Your trip is saved</p>
+        <p id="saved-trip-summary"></p>
+      </div>
+      <div class="start-actions">
+        <button id="continue-trip" class="primary" type="button" hidden>Continue trip</button>
+        <button id="start-trip" class="primary" type="button">Start a trip <span aria-hidden="true">→</span></button>
+        <a class="demo-link" href="./?mode=demo">Try a demo</a>
+      </div>
+      <p class="start-note">2 or more players · One phone for the whole car</p>
+    </main>
     <main id="setup-view" aria-labelledby="setup-title" hidden>
       <div class="trim setup-marquee">
         <div class="glass">
           <div class="lamps" aria-hidden="true"></div>
-          <h1 id="setup-title" tabindex="-1">Who’s playing?</h1>
-          <p>Each mile brings a surprise target. Guess how many you’ll spot along the way.</p>
+          <h1 id="setup-title" tabindex="-1">Add your players</h1>
+          <p>Who’s along for the ride?<br>Add at least two names to get started.</p>
         </div>
       </div>
       <form id="setup-form">
         <fieldset class="setup-players">
           <legend>Players <span>2 or more</span></legend>
           <div id="setup-fields"></div>
-          <button id="setup-add" class="secondary add-player" type="button"><span aria-hidden="true">+</span> Add player</button>
+          <button id="setup-add" class="secondary add-player" type="button"><span aria-hidden="true">+</span> Add another player</button>
         </fieldset>
-        <button class="primary" type="submit">Start game</button>
+        <p id="setup-status" class="help" role="status">Enter a name for each player.</p>
+        <button id="setup-start" class="primary" type="submit" aria-describedby="setup-status" disabled>Start game <span aria-hidden="true">→</span></button>
       </form>
     </main>
     <main id="game-view" aria-labelledby="title" hidden>

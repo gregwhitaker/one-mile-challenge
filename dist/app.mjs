@@ -18,6 +18,8 @@ function readStored() {
 let saved = readStored();
 const restoredTrip = readTrip(saved);
 let trip = restoredTrip ?? initialTrip();
+let screen = demoMode ? "game" : "start";
+let setupDraftReady = false;
 let peek = false;
 let scoreScope = "trip";
 let watching = false;
@@ -37,6 +39,8 @@ function announce(message) { byId("announcement").textContent = message; }
 function adopt(raw) {
   saved = raw;
   trip = readTrip(raw) ?? initialTrip();
+  setupDraftReady = false;
+  if (!demoMode && (screen === "setup" || trip.players.length < 2)) screen = "start";
   if (trip.round?.phase !== "ride" || trip.round.owner !== tabId) {
     stopHardware();
     gpsStatus = resumeStatus();
@@ -81,8 +85,7 @@ function patchRound(values, draw = true) {
   return trip.round && commit({ ...trip, round: { ...trip.round, ...values } }, draw);
 }
 function focusHeading() {
-  const heading = byId("setup-view").hidden ? byId("title") : byId("setup-title");
-  heading.focus();
+  document.querySelector("main:not([hidden]) h1")?.focus();
 }
 
 function stopHardware() {
@@ -404,15 +407,37 @@ function guessRows() {
 }
 function guessesText() { return trip.players.map(p => p.name + " guessed " + trip.round.guesses[p.id] + ".").join(" "); }
 
+function hasSavedGame() {
+  return trip.players.length >= 2 && (trip.ended || !!trip.round || trip.completed > 0);
+}
+
+function renderStart() {
+  const hasGame = hasSavedGame();
+  byId("saved-trip").hidden = !hasGame;
+  const resume = byId("continue-trip");
+  resume.hidden = !hasGame;
+  resume.textContent = trip.ended ? "View final standings" : "Continue trip";
+  const start = byId("start-trip");
+  start.textContent = hasGame ? "Start a new trip" : "Start a trip →";
+  start.classList.toggle("primary", !hasGame);
+  start.classList.toggle("secondary", hasGame);
+  if (hasGame) {
+    byId("saved-trip-label").textContent = trip.ended ? "Your last trip" : "Your trip is saved";
+    const detail = trip.ended ? trip.completed + (trip.completed === 1 ? " mile scored" : " miles scored") : "Mile " + (trip.completed + 1);
+    byId("saved-trip-summary").textContent = trip.players.map(player => player.name).join(", ") + " · " + detail;
+  }
+}
+
 function render() {
   const round = trip.round;
-  const settingUp = !demoMode && !trip.ended && !round && trip.completed === 0;
-  byId("setup-view").hidden = !settingUp;
-  byId("game-view").hidden = settingUp;
+  byId("start-view").hidden = screen !== "start";
+  byId("setup-view").hidden = screen !== "setup";
+  byId("game-view").hidden = screen !== "game";
+  byId("setup-back").hidden = screen !== "setup";
   byId("storage-note").hidden = storageAvailable;
-  if (settingUp) {
+  if (screen !== "game") {
     byId("menu").hidden = true;
-    fillRoster(setupRoster, trip.players);
+    if (screen === "start") renderStart();
     return;
   }
   const phase = trip.ended ? "final" : (peek ? "score" : round?.phase ?? "score");
@@ -583,6 +608,7 @@ function numberRoster(roster) {
     remove.hidden = roster.children.length <= 2;
     remove.setAttribute("aria-label", "Remove player " + (i + 1));
   });
+  if (roster === setupRoster) updateSetupState();
 }
 function appendPlayer(roster, id, name) {
   const row = instantiate("player-template");
@@ -590,7 +616,10 @@ function appendPlayer(roster, id, name) {
   const input = row.querySelector("input");
   input.id = roster.id + "-" + id;
   input.value = name;
-  input.addEventListener("input", () => input.setCustomValidity(""));
+  input.addEventListener("input", () => {
+    input.setCustomValidity("");
+    if (roster === setupRoster) updateSetupState();
+  });
   row.querySelector("label").htmlFor = input.id;
   row.querySelector("button").addEventListener("click", () => {
     if (roster.children.length <= 2) return;
@@ -625,12 +654,54 @@ function draftPlayers(roster) {
   }
   return players;
 }
+
+function updateSetupState() {
+  const inputs = [...setupRoster.querySelectorAll("input")];
+  const ready = inputs.length >= 2 && inputs.every(input => input.value.trim() && input.validity.valid);
+  byId("setup-start").disabled = !ready;
+  byId("setup-status").textContent = ready ? inputs.length + " players ready. Let’s hit the road." : "Enter a name for each player.";
+}
+
+function openPlayerSetup(players = trip.players, reset = false) {
+  if (!setupDraftReady || reset) {
+    fillRoster(setupRoster, players);
+    setupDraftReady = true;
+  }
+  screen = "setup";
+  render();
+  focusHeading();
+}
+
+byId("start-trip").addEventListener("click", () => openPlayerSetup());
+byId("setup-back").addEventListener("click", () => {
+  screen = "start";
+  render();
+  focusHeading();
+});
+byId("continue-trip").addEventListener("click", () => {
+  if (!hasSavedGame()) return;
+  screen = "game";
+  peek = false;
+  render();
+  focusHeading();
+});
 byId("setup-add").addEventListener("click", () => addPlayer(setupRoster, ""));
 byId("setup-form").addEventListener("submit", event => {
   event.preventDefault();
   if (byId("setup-view").hidden) return;
   const players = draftPlayers(setupRoster);
-  if (players && commit(beginRound({ ...trip, players }))) focusHeading();
+  if (!players || players.length < 2) return;
+  const start = () => {
+    if (!commit(beginRound(newTrip(players, trip.chime)), false)) return;
+    setupDraftReady = false;
+    screen = "game";
+    scoreScope = "trip";
+    peek = false;
+    render();
+    focusHeading();
+  };
+  if (hasSavedGame()) confirmChange("Start a new trip?", "Your saved trip will be replaced. Everyone starts at zero points on mile 1.", "Start new trip", start);
+  else start();
 });
 byId("menu").addEventListener("click", () => {
   if (trip.round) { peek = true; scoreScope = "trip"; render(); focusHeading(); return; }
@@ -653,6 +724,7 @@ byId("players-form").addEventListener("submit", event => {
   else save();
 });
 function requestNewTrip(players) {
+  if (!demoMode) { byId("players-dialog").close(); openPlayerSetup(players, true); return; }
   const game = demoMode ? "demo" : "trip";
   confirmChange("Start a new " + game + "?", "All selected players will start at zero points on mile 1.", "Start new " + game, () => {
     const editor = byId("players-dialog");

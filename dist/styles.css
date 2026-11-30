@@ -123,6 +123,26 @@ dialog::backdrop { background: #090f24b0; }
 .setup-marquee .lamps { margin-top: .7rem; }
 .setup-marquee h1 { margin: .65rem .5rem .4rem; font-size: clamp(2.35rem,8vw,3.5rem); }
 .setup-marquee p { max-width: 33ch; margin: 0 auto; padding: 0 .8rem; color: var(--quiet); }
+.start-marquee .glass { padding-bottom: 1.5rem; }
+.start-marquee .eyebrow { margin-top: 1.1rem; font-size: .7rem; }
+.start-marquee h1 { margin: .7rem .5rem 1rem; font-size: clamp(2.75rem,11vw,4.25rem); }
+.start-mile { display: grid; gap: .2rem; justify-items: center; margin: 0 1.25rem 1.2rem; padding: .7rem 0; border-block: 1px solid #4b5b89; }
+.start-mile .digits { font-size: clamp(3.5rem,14vw,5rem); }
+.start-mile > :last-child { color: var(--quiet); font-size: .85rem; }
+.how-to-play { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); list-style: none; padding: 0; margin: 1.5rem 0; text-align: center; }
+.how-to-play li { display: grid; gap: .15rem; padding: 0 .25rem; }
+.how-to-play li + li { border-left: 1px solid #506796; }
+.how-to-play span { color: var(--led); font: 500 1.25rem/1.3 Bitcount,ui-monospace,monospace; }
+.how-to-play strong { font-size: 1rem; }
+.how-to-play small { font-size: .7rem; color: var(--quiet); }
+.saved-trip { padding: .8rem 1rem; margin-bottom: 1rem; background: var(--bar); border: 1px solid #506796; border-radius: .7rem; }
+.saved-trip .eyebrow { font-size: .7rem; margin-bottom: .25rem; }
+#saved-trip-summary { color: var(--title); font-size: .95rem; overflow-wrap: anywhere; }
+.start-actions { display: grid; gap: .7rem; }
+.start-actions .secondary { min-height: 3.15rem; }
+.demo-link { display: flex; min-height: 44px; align-items: center; justify-content: center; color: var(--quiet); font-size: .9rem; text-underline-offset: 3px; }
+.start-note { color: var(--quiet); font-size: .74rem; text-align: center; margin-top: .35rem; }
+#setup-back { white-space: nowrap; }
 .setup-players { margin-top: 1.65rem; }
 .setup-players legend { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .3rem; font-size: 1.25rem; }
 .setup-players legend span { font-size: .9rem; color: var(--quiet); font-weight: 400; }
