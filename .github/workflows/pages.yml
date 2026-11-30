@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   test:
-    name: Test game
+    name: Test and package site
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -28,6 +28,12 @@ jobs:
       # The game and tests have no npm dependencies or build step.
       - name: Run tests
         run: npm test
+      # Upload in this job so deployment retries reuse the existing artifact.
+      - name: Upload site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
 
   deploy:
     name: Deploy site
@@ -46,16 +52,8 @@ jobs:
       group: github-pages
       cancel-in-progress: false
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-        with:
-          persist-credentials: false
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
