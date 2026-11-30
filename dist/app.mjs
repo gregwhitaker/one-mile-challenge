@@ -16,7 +16,8 @@ function readStored() {
   catch { storageAvailable = false; return null; }
 }
 let saved = readStored();
-let trip = readTrip(saved) ?? initialTrip();
+const restoredTrip = readTrip(saved);
+let trip = restoredTrip ?? initialTrip();
 let peek = false;
 let scoreScope = "trip";
 let watching = false;
@@ -429,7 +430,9 @@ function render() {
     else if (demoMode) primary.textContent = "Play another demo mile";
     else primary.textContent = trip.completed ? "Play next mile" : "Play first mile";
   } else if (phase === "guess") {
-    byId("topic").value = round.topic;
+    const [, plural, icon] = topics[round.topic];
+    byId("target-name").textContent = titleCase(plural);
+    byId("target-icon").textContent = icon;
     byId("chime").checked = trip.chime;
     byId("chime").parentElement.hidden = !(window.AudioContext || window.webkitAudioContext);
     guessRows();
@@ -449,7 +452,6 @@ function render() {
   }
 }
 
-for (const [i, topic] of topics.entries()) byId("topic").add(new Option(titleCase(topic[1]), i));
 if (demoMode) {
   byId("exit-demo").hidden = false;
   byId("guess-help").textContent = "The demo mile takes " + demoSeconds + " seconds. Tap once per sighting, or just watch to use the demo count.";
@@ -463,9 +465,6 @@ byId("spot-add").addEventListener("click", () => tapCounter(1));
 byId("spot-undo").addEventListener("click", () => tapCounter(-1));
 byId("chime").addEventListener("change", event => {
   if (trip.round?.phase === "guess") commit({ ...trip, chime: event.target.checked }, false);
-});
-byId("topic").addEventListener("change", event => {
-  if (trip.round?.phase === "guess") patchRound({ topic: Number(event.target.value) }, false);
 });
 for (const button of document.querySelectorAll("[data-scope]")) button.addEventListener("click", () => {
   scoreScope = button.dataset.scope;
@@ -585,7 +584,7 @@ byId("setup-form").addEventListener("submit", event => {
   event.preventDefault();
   if (byId("setup-view").hidden) return;
   const players = draftPlayers(setupRoster);
-  if (players && commit(beginRound(newTrip(players, trip.chime)))) focusHeading();
+  if (players && commit(beginRound({ ...trip, players }))) focusHeading();
 });
 byId("menu").addEventListener("click", () => {
   if (trip.round) { peek = true; scoreScope = "trip"; render(); focusHeading(); return; }
@@ -617,5 +616,7 @@ byId("new-trip").addEventListener("click", () => {
   });
 });
 
+// A direct demo visit starts on guesses. Keep its draw even if the page reloads before the first tap.
+if (demoMode && !restoredTrip) commit(trip, false);
 render();
 runDemoClock();

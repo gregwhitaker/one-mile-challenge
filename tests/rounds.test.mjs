@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MileMeter, MILE_METERS, segmentMeters } from "../dist/gps.mjs";
-import { beginDemoRound, beginRound, changeSightingCount, demoSightings, finishRound, newTrip, readTrip } from "../dist/game.mjs";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, finishRound, newTrip, readTrip, topics } from "../dist/game.mjs";
 
 const base = 1_800_000_000_000;
 const degreesPerMeter = 180 / (Math.PI * 6371008.8);
@@ -93,6 +93,53 @@ function ready(trip, guesses, actual) {
   Object.assign(t.round, { phase: "count", actual, meters: MILE_METERS });
   return t;
 }
+
+test("the random draw can reach either end of the catalog and avoids a repeat across cycles", t => {
+  const random = t.mock.method(Math, "random", () => 0);
+  const fresh = newTrip();
+  assert.equal(beginRound(fresh).round.topic, 0);
+  random.mock.mockImplementation(() => 1 - Number.EPSILON);
+  assert.equal(beginDemoRound().round.topic, topics.length - 1);
+  const allIds = topics.map((_, id) => id);
+  const next = beginRound({ ...fresh, drawnTopics: allIds });
+  assert.notEqual(next.round.topic, allIds.at(-1));
+  assert.deepEqual(next.drawnTopics, [next.round.topic]);
+});
+
+test("every target appears once per cycle even when a trip is reloaded between miles", () => {
+  assert.ok(topics.length >= 60);
+  assert.equal(new Set(topics.map(([singular]) => singular)).size, topics.length);
+  let trip = newTrip();
+  for (let cycle = 0; cycle < 2; cycle++) {
+    const seen = new Set();
+    for (let i = 0; i < topics.length; i++) {
+      const next = beginRound(trip);
+      const topic = next.round.topic;
+      assert.equal(beginRound(next), next);
+      assert.notEqual(topic, trip.last?.topic);
+      assert.ok(!seen.has(topic));
+      seen.add(topic);
+      trip = readTrip(JSON.stringify(finishRound(ready(next, [1, 2], 1))));
+      assert.equal(trip.last.topic, topic);
+    }
+    assert.equal(seen.size, topics.length);
+  }
+});
+
+test("older saves retain their chosen targets, guesses and score history", () => {
+  const old = beginRound(finishRound(ready(newTrip(), [2, 4], 4)));
+  delete old.drawnTopics;
+  old.last.topic = 3;
+  old.round.topic = 7;
+  const restored = readTrip(JSON.stringify(old));
+  assert.deepEqual(restored.players, old.players);
+  assert.deepEqual(restored.round, old.round);
+  assert.deepEqual(restored.drawnTopics, [3, 7]);
+  assert.equal(topics[restored.last.topic][1], "blue cars");
+  assert.equal(topics[restored.round.topic][1], "cows");
+  const next = beginRound(finishRound(ready(restored, [1, 2], 2)));
+  assert.ok(![3, 7].includes(next.round.topic));
+});
 test("real trips start at zero and only a completed mile can be scored", () => {
   const t = newTrip();
   assert.deepEqual(t.players.map(p => p.points), [0, 0]);

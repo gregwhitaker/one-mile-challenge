@@ -25,7 +25,7 @@
         <div class="glass">
           <div class="lamps" aria-hidden="true"></div>
           <h1 id="setup-title" tabindex="-1">Who’s playing?</h1>
-          <p>Guess how many red cars, buses or signs you’ll spot in one mile.</p>
+          <p>Each mile brings a surprise target. Guess how many you’ll spot along the way.</p>
           <div class="pin-deck" aria-hidden="true"><i class="paddle"></i><i class="paddle right"></i><i class="steel-ball play-ball"></i></div>
         </div>
       </div>
@@ -65,7 +65,7 @@
           <button id="spot-undo" class="quiet-button" type="button" aria-label="Undo last sighting" disabled>Undo</button>
         </div>
         <button id="spot-add" class="primary spot-button" type="button" disabled>
-          <span class="spot-increment">+1</span> <span id="spot-topic">red car</span>
+          <span class="spot-increment">+1</span> <span id="spot-topic"></span>
         </button>
       </section>
       <div id="score-switch" role="group" aria-label="Score display" hidden>
@@ -78,9 +78,11 @@
       </div>
 
       <section id="guess-panel" class="panel" aria-label="Round guesses" hidden>
-        <label for="topic" class="field-label">What to spot</label>
-        <div class="select-wrap"><select id="topic"></select></div>
-        <fieldset><legend>Player guesses</legend><div id="guess-rows"></div></fieldset>
+        <div class="round-target">
+          <span id="target-icon" aria-hidden="true"></span>
+          <div><p class="meter-label">Look for</p><h2 id="target-name"></h2></div>
+        </div>
+        <fieldset aria-describedby="target-name"><legend>Player guesses</legend><div id="guess-rows"></div></fieldset>
         <label class="sound-option"><input type="checkbox" id="chime" checked> Chime at the finish</label>
         <p class="help" id="guess-help">Allow location when prompted. The mile starts at the first accurate GPS reading.</p>
       </section>

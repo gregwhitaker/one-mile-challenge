@@ -1,10 +1,69 @@
 import { MILE_METERS } from "./gps.mjs";
 
+// Saved rounds use these array indices. Append new targets to keep older trips readable.
 export const topics = [
-  ["red car", "red cars", "🚗"], ["yellow sign", "yellow signs", "⚠️"], ["pickup truck", "pickup trucks", "🛻"],
-  ["blue car", "blue cars", "🚙"], ["mailbox", "mailboxes", "📫"], ["bus", "buses", "🚌"],
-  ["flag", "flags", "🚩"], ["cow", "cows", "🐄"], ["bridge", "bridges", "🌉"]
+  ["red car", "red cars", "🚗"],
+  ["yellow sign", "yellow signs", "⚠️"],
+  ["pickup truck", "pickup trucks", "🛻"],
+  ["blue car", "blue cars", "🚙"],
+  ["mailbox", "mailboxes", "📫"],
+  ["bus", "buses", "🚌"],
+  ["flag", "flags", "🚩"],
+  ["cow", "cows", "🐄"],
+  ["bridge", "bridges", "🌉"],
+  ["taxi", "taxis", "🚕"],
+  ["police car", "police cars", "🚓"],
+  ["motorcycle", "motorcycles", "🏍️"],
+  ["bicycle", "bicycles", "🚲"],
+  ["school bus", "school buses", "🚌"],
+  ["delivery van", "delivery vans", "🚐"],
+  ["semi truck", "semi trucks", "🚛"],
+  ["dump truck", "dump trucks", "🚚"],
+  ["tow truck", "tow trucks", "🛻"],
+  ["garbage truck", "garbage trucks", "🚛"],
+  ["fire engine", "fire engines", "🚒"],
+  ["ambulance", "ambulances", "🚑"],
+  ["tractor", "tractors", "🚜"],
+  ["RV", "RVs", "🚐"],
+  ["car with a roof box", "cars with roof boxes", "🚙"],
+  ["train car", "train cars", "🚃"],
+  ["boat on a trailer", "boats on trailers", "🚤"],
+  ["stop sign", "stop signs", "🛑"],
+  ["traffic light", "traffic lights", "🚦"],
+  ["speed limit sign", "speed limit signs", "🔢"],
+  ["crosswalk", "crosswalks", "🚶"],
+  ["railroad crossing", "railroad crossings", "🚂"],
+  ["bus stop", "bus stops", "🚏"],
+  ["streetlight", "streetlights", "💡"],
+  ["fire hydrant", "fire hydrants", "💧"],
+  ["traffic cone", "traffic cones", "🚧"],
+  ["utility pole", "utility poles", "⚡"],
+  ["billboard", "billboards", "🪧"],
+  ["street name sign", "street name signs", "🪧"],
+  ["yield sign", "yield signs", "🔻"],
+  ["one-way sign", "one-way signs", "➡️"],
+  ["gas station", "gas stations", "⛽"],
+  ["grocery store", "grocery stores", "🛒"],
+  ["school", "schools", "🏫"],
+  ["fire station", "fire stations", "🚒"],
+  ["barn", "barns", "🏡"],
+  ["silo", "silos", "🌾"],
+  ["water tower", "water towers", "💧"],
+  ["wind turbine", "wind turbines", "🌬️"],
+  ["playground", "playgrounds", "🛝"],
+  ["basketball hoop", "basketball hoops", "🏀"],
+  ["picnic table", "picnic tables", "🧺"],
+  ["roof with solar panels", "roofs with solar panels", "☀️"],
+  ["brick house", "brick houses", "🧱"],
+  ["horse", "horses", "🐎"],
+  ["dog", "dogs", "🐕"],
+  ["bird on a wire", "birds on wires", "🐦"],
+  ["duck", "ducks", "🦆"],
+  ["pond", "ponds", "🌊"],
+  ["hay bale", "hay bales", "🌾"],
+  ["pine tree", "pine trees", "🌲"]
 ];
+const topicIds = topics.map((_, index) => index);
 export const titleCase = text => text[0].toUpperCase() + text.slice(1);
 export const validCount = n => Number.isSafeInteger(n) && n >= 0 && n <= 999;
 const validPoints = n => Number.isSafeInteger(n) && n >= 0;
@@ -14,7 +73,7 @@ export const makeId = () => globalThis.crypto?.randomUUID?.() ??
 
 export function newTrip(players, chime = true) {
   return {
-    version: 1, completed: 0, round: null, last: null, chime,
+    version: 1, completed: 0, round: null, last: null, drawnTopics: [], chime,
     players: players ? players.map(p => ({ id: p.id, name: p.name, points: 0 })) :
       [1, 2].map(n => ({ id: makeId(), name: "Player " + n, points: 0 }))
   };
@@ -22,8 +81,14 @@ export function newTrip(players, chime = true) {
 
 export function beginRound(trip) {
   if (trip.round) return trip;
-  const topic = trip.last ? (trip.last.topic + 1) % topics.length : 0;
-  return { ...trip, round: { id: makeId(), phase: "guess", topic, meters: 0, owner: null, actual: 0,
+  const history = trip.drawnTopics ?? (trip.last ? [trip.last.topic] : []);
+  const newCycle = history.length === topics.length;
+  // At the cycle boundary the last draw becomes eligible again after one mile.
+  const excluded = newCycle ? history.slice(-1) : history;
+  const choices = topicIds.filter(id => !excluded.includes(id));
+  const topic = choices[Math.floor(Math.random() * choices.length)];
+  const drawnTopics = newCycle ? [topic] : [...history, topic];
+  return { ...trip, drawnTopics, round: { id: makeId(), phase: "guess", topic, meters: 0, owner: null, actual: 0,
     guesses: Object.fromEntries(trip.players.map(p => [p.id, 0])) } };
 }
 
@@ -81,6 +146,8 @@ export function readTrip(raw) {
         (r.phase === "count") !== (r.meters === MILE_METERS) || !validCount(r.actual) ||
         !(r.owner === null || typeof r.owner === "string") || !s.players.every(p => validCount(r.guesses?.[p.id])))) return null;
     if (typeof s.chime !== "boolean") s.chime = true;
+    const history = Array.isArray(s.drawnTopics) ? s.drawnTopics : [s.last?.topic, r?.topic];
+    s.drawnTopics = [...new Set(history.filter(validTopic))];
     return s;
   } catch { return null; }
 }
