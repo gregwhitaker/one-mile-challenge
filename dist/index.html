@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#142347">
-  <meta name="description" content="Guess what you'll spot over a real GPS mile and keep score for everyone on the trip.">
+  <meta name="description" content="Guess how many roadside sights you’ll spot in the next mile and keep score for everyone on the trip.">
   <title>One-Mile Challenge</title>
   <link rel="canonical" href="https://blue-ice-one-mile-challenge.adept-dace-0932.chatgpt.site/">
   <link rel="icon" href="data:,">
@@ -91,9 +91,9 @@
         </div>
         <fieldset aria-describedby="target-name"><legend>Player guesses</legend><div id="guess-rows"></div></fieldset>
         <label class="sound-option"><input type="checkbox" id="chime" checked> Chime at the finish</label>
-        <p class="help" id="guess-help">Allow location when prompted. The mile starts at the first accurate GPS reading.</p>
+        <p class="help" id="guess-help">The round ends automatically after one mile.</p>
       </section>
-      <section id="ride-panel" class="panel" aria-label="GPS tracking" hidden>
+      <section id="ride-panel" class="panel" aria-label="Mile progress" hidden>
         <p class="signal" id="signal" role="status" aria-live="polite"></p>
         <p class="help" id="signal-detail"></p>
         <a id="open-direct" class="direct-link" target="_blank" rel="noopener" hidden>Open game in a browser tab</a>
@@ -109,7 +109,7 @@
         <button id="primary" class="primary" type="button">Play first mile</button>
         <button id="end-trip" class="secondary" type="button" hidden>End trip</button>
         <div class="minor-actions" id="minor-actions" hidden>
-          <button id="retry" class="quiet-button" type="button" hidden>Retry GPS</button>
+          <button id="retry" class="quiet-button" type="button" hidden>Try again</button>
           <button id="discard" class="quiet-button" type="button">Cancel mile</button>
         </div>
       </div>

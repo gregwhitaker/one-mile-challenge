@@ -29,7 +29,7 @@ let meter = null;
 let chimeContext = null;
 let confirmAction = null;
 let demoClock = null;
-const resumeStatus = () => ({ title: "GPS paused", detail: "Resume to measure the rest of this mile from your current location.", retry: false });
+const resumeStatus = () => ({ title: "Mile paused", detail: "Resume to continue from your saved distance.", retry: false });
 let gpsStatus = resumeStatus();
 
 function announce(message) { byId("announcement").textContent = message; }
@@ -188,11 +188,11 @@ function startGPS() {
   peek = false;
   if (!patchRound({ phase: "ride", owner: tabId }, false)) return;
   if (!window.isSecureContext) {
-    pauseGPS("GPS needs a secure connection", "Open the HTTPS game link in your phone’s browser, then retry.", true);
+    pauseGPS("Open the secure game link", "Use the game’s HTTPS address in your browser to start the mile.", true);
     return;
   }
   if (!navigator.geolocation) {
-    pauseGPS("Location is unavailable", "Open the game in a browser with location access and turn on device location services.", true);
+    pauseGPS("Location unavailable", "Turn on location for your device and open the game in a browser with location access.", true);
     return;
   }
 
@@ -201,7 +201,7 @@ function startGPS() {
   meter = new MileMeter(round.meters);
   watching = true;
   armChime();
-  status("Finding GPS", "Allow location when prompted. Keep this screen open while you count.");
+  status("Starting the mile", "If prompted, allow location so the game can measure this mile.");
   render();
   focusHeading();
 
@@ -213,13 +213,11 @@ function startGPS() {
       completeMile();
       return;
     }
-    if (result === "weak") {
-      status("Waiting for a clearer signal", "Your distance is saved. Tracking continues when location accuracy improves.", true);
-    } else if (result === "reacquiring") {
-      status("Checking GPS", "Waiting for a reliable starting point after a sudden location change.", true);
+    if (result === "weak" || result === "reacquiring") {
+      status("Distance on hold", "Keep the game open. Your distance will update automatically.", true);
     } else {
       gpsReady = true;
-      status("GPS tracking", "Keep this screen open. Current accuracy is about " + Math.ceil(position.coords.accuracy) + " m.");
+      status("Mile in progress", "Keep the game open while you count.");
     }
     if (meter.meters !== trip.round.meters && !patchRound({ meters: meter.meters }, false)) return;
     if (!peek) updateRideView();
@@ -228,12 +226,12 @@ function startGPS() {
   function positionFailed(error) {
     if (!current()) return;
     if (error.code === 1) {
-      pauseGPS("Location access is off", "Allow location for this site in your browser settings, then retry GPS.", true);
+      pauseGPS("Location access is off", "Allow location for this site in your browser settings, then try again.", true);
       return;
     }
     meter.noteUnavailable();
-    status(error.code === 3 ? "GPS is taking longer" : "GPS signal unavailable",
-      "Your distance is saved. Waiting for a fresh location reading. You can also retry GPS.", true);
+    status(error.code === 3 ? "Distance update delayed" : "Distance unavailable",
+      "Your progress is saved. The game will try again automatically.", true);
     if (!peek) updateRideView();
   }
 
@@ -245,13 +243,13 @@ function startGPS() {
       void keepAwake(token);
     } else navigator.geolocation.clearWatch(id);
   } catch {
-    pauseGPS("GPS could not start", "Open the game directly in your phone’s browser, allow location, and retry.", true);
+    pauseGPS("Couldn’t start the mile", "Open the game in your browser, allow location, and try again.", true);
   }
 }
 
 function pauseWhenHidden() {
   if (demoMode) stopDemoClock();
-  if (watching) pauseGPS("GPS paused", "Your distance is saved. Resume GPS and keep the game visible for the rest of the mile.");
+  if (watching) pauseGPS("Mile paused", "Your distance is saved. Keep the game open after you resume.");
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseWhenHidden();
@@ -314,7 +312,7 @@ function updateRideView() {
   direct.hidden = watching || !gpsStatus.retry || window.top === window || location.protocol !== "https:";
   if (!direct.hidden) direct.href = location.href;
   byId("retry").hidden = !watching || !gpsStatus.retry;
-  byId("primary").textContent = watching ? "Pause GPS" : gpsStatus.retry ? "Retry GPS" : "Resume GPS";
+  byId("primary").textContent = watching ? "Pause mile" : gpsStatus.retry ? "Try again" : "Resume mile";
 }
 
 function renderScores() {
@@ -424,7 +422,6 @@ function render() {
   let mileLabel = "Mile " + number;
   if (phase === "final") mileLabel = "Trip complete · " + trip.completed + (trip.completed === 1 ? " mile scored" : " miles scored");
   else if (phase === "score") mileLabel = trip.completed ? "After mile " + trip.completed : "Ready for mile 1";
-  else if (phase === "ride" && !demoMode) mileLabel += " · GPS round";
   byId("mile-label").textContent = (demoMode ? "Demo · " : "") + mileLabel;
   const sub = byId("subtitle");
   sub.hidden = !(phase === "score" && trip.last);
@@ -468,7 +465,7 @@ function render() {
     byId("chime").checked = trip.chime;
     byId("chime").parentElement.hidden = !(window.AudioContext || window.webkitAudioContext);
     guessRows();
-    primary.textContent = demoMode ? "Start demo mile" : "Start GPS mile";
+    primary.textContent = demoMode ? "Start demo mile" : "Start mile";
   } else if (phase === "ride") {
     byId("spot-topic").textContent = topics[round.topic][0];
     byId("ride-guesses").textContent = guessesText();
@@ -521,7 +518,7 @@ byId("primary").addEventListener("click", () => {
     } else startGPS();
   } else if (trip.round.phase === "ride") {
     if (demoMode) completeMile();
-    else if (watching) pauseGPS("GPS paused", "Resume to keep measuring from here. Distance traveled while paused is excluded.");
+    else if (watching) pauseGPS("Mile paused", "Distance starts counting again when you resume.");
     else startGPS();
   } else if (byId("actual").reportValidity()) {
     scoreScope = "trip";
