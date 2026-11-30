@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#142347">
+  <meta name="description" content="Guess what you'll spot over a real GPS mile and keep the family score on a pinball scoreboard.">
+  <title>One-Mile Challenge</title>
+  <link rel="canonical" href="https://blue-ice-one-mile-challenge.adept-dace-0932.chatgpt.site/">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="./fonts/bitcount.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <div class="cabinet">
+    <header class="masthead">
+      <span class="brand"><span class="steel-ball brand-ball" aria-hidden="true"></span>One-Mile Challenge</span>
+      <button id="menu" class="secondary" type="button">Players</button>
+    </header>
+    <main>
+      <div class="intro">
+        <p class="eyebrow" id="mile-label">Ready for mile 1</p>
+        <h1 id="title" tabindex="-1">Trip scoreboard</h1>
+        <p id="subtitle" class="subtle" hidden></p>
+      </div>
+
+      <section class="trim" id="backglass" aria-label="Pinball display">
+        <div class="glass">
+          <div class="lamps" aria-hidden="true"></div>
+          <div id="readings" class="readings" role="list" aria-label="Players’ scores"></div>
+          <div id="odometer" class="odometer" hidden>
+            <p class="meter-label">Distance traveled</p>
+            <div class="meter-number"><strong class="digits" id="distance">0.00</strong><span>mi</span></div>
+            <div class="meter-track" id="progress" role="progressbar" aria-label="Mile traveled" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+            <div class="meter-scale"><span>Start</span><span>1 mile</span></div>
+          </div>
+          <div class="pin-deck" aria-hidden="true"><i class="paddle"></i><i class="paddle right"></i><i class="steel-ball play-ball"></i></div>
+        </div>
+      </section>
+      <div id="score-switch" role="group" aria-label="Score display" hidden>
+        <button type="button" data-scope="trip" aria-pressed="true">Trip points</button>
+        <button type="button" data-scope="mile" aria-pressed="false">Last mile</button>
+      </div>
+
+      <section id="guess-panel" class="panel" aria-label="Round guesses" hidden>
+        <label for="topic" class="field-label">What to spot</label>
+        <div class="select-wrap"><select id="topic"></select></div>
+        <fieldset><legend>Player guesses</legend><div id="guess-rows"></div></fieldset>
+        <label class="sound-option"><input type="checkbox" id="chime" checked> Chime at the finish</label>
+        <p class="help">Allow location when prompted. The mile starts at the first accurate GPS reading.</p>
+      </section>
+      <section id="ride-panel" class="panel" aria-label="GPS tracking" hidden>
+        <p class="signal" id="signal" role="status" aria-live="polite"></p>
+        <p class="help" id="signal-detail"></p>
+        <a id="open-direct" class="direct-link" target="_blank" rel="noopener" hidden>Open game in a browser tab</a>
+        <p class="guesses-note" id="ride-guesses"></p>
+      </section>
+      <section id="count-panel" class="panel" aria-label="Round tally" hidden>
+        <div id="final-row"></div>
+        <p class="guesses-note" id="final-guesses"></p>
+      </section>
+
+      <div class="controls">
+        <p id="first-tip" class="how-to">Guess how many red cars you’ll spot in one mile. Count together, then enter the total.</p>
+        <p id="rules" class="rules">Exact guess <strong>+2</strong> <span aria-hidden="true">·</span> Closest guess <strong>+1</strong><span id="tie-rule" hidden> · Tied winners each score.</span></p>
+        <button id="primary" class="primary" type="button">Play first mile</button>
+        <div class="minor-actions" id="minor-actions" hidden>
+          <button id="retry" class="quiet-button" type="button" hidden>Retry GPS</button>
+          <button id="discard" class="quiet-button" type="button">Cancel mile</button>
+        </div>
+      </div>
+      <p id="storage-note" class="help" hidden>This browser can keep the trip only while this page is open.</p>
+      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="announcement"></div>
+      <noscript>Turn on JavaScript to play the One-Mile Challenge.</noscript>
+    </main>
+  </div>
+
+  <dialog id="players-dialog" aria-labelledby="players-title">
+    <form id="players-form">
+      <h2 id="players-title">Your players</h2>
+      <div id="player-fields"></div>
+      <button id="add-player" class="secondary" type="button">Add player</button>
+      <div class="dialog-footer"><button id="close-players" class="secondary" type="button">Cancel</button><button class="primary" type="submit">Save players</button></div>
+      <button id="new-trip" class="quiet-button" type="button" hidden>Start a new trip</button>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+    <h2 id="confirm-title"></h2><p id="confirm-description" class="help"></p>
+    <div class="dialog-footer"><button id="keep" class="secondary" type="button" autofocus>Go back</button><button id="confirm" class="primary" type="button"></button></div>
+  </dialog>
+
+  <template id="readout-template">
+    <div class="reading" role="listitem"><span class="player-name"></span><strong class="digits"></strong><span class="point-detail"></span></div>
+  </template>
+  <template id="stepper-template">
+    <div class="entry">
+      <label></label>
+      <div class="stepper">
+        <button type="button" data-step="-1">−</button>
+        <input type="number" min="0" max="999" step="1" inputmode="numeric" required>
+        <button type="button" data-step="1">+</button>
+      </div>
+    </div>
+  </template>
+</body>
+</html>

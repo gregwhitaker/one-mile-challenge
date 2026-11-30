@@ -1,0 +1,483 @@
+import { beginRound, finishRound, makeId, newTrip, readTrip, titleCase, topics, validCount } from "./game.mjs";
+import { MILE_METERS, MileMeter } from "./gps.mjs";
+
+const byId = id => document.getElementById(id);
+const instantiate = id => byId(id).content.firstElementChild.cloneNode(true);
+const key = "one-mile-challenge.trip.v1";
+const tabId = makeId();
+let storageAvailable = true;
+function readStored() {
+  try { return localStorage.getItem(key); }
+  catch { storageAvailable = false; return null; }
+}
+let saved = readStored();
+let trip = readTrip(saved) ?? newTrip();
+let peek = false;
+let scoreScope = "trip";
+let watching = false;
+let watchId = null;
+let generation = 0;
+let wakeLock = null;
+let meter = null;
+let chimeContext = null;
+let confirmAction = null;
+const resumeStatus = () => ({ title: "GPS paused", detail: "Resume to measure the rest of this mile from your current location.", retry: false });
+let gpsStatus = resumeStatus();
+
+function announce(message) { byId("announcement").textContent = message; }
+
+function adopt(raw) {
+  saved = raw;
+  trip = readTrip(raw) ?? newTrip();
+  if (trip.round?.phase !== "ride" || trip.round.owner !== tabId) {
+    stopHardware();
+    gpsStatus = resumeStatus();
+  }
+  peek = false;
+  scoreScope = "trip";
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  render();
+}
+
+function commit(next, draw = true) {
+  if (storageAvailable) {
+    const current = readStored();
+    if (storageAvailable && current !== saved) {
+      adopt(current);
+      announce("The trip was updated in another tab.");
+      return false;
+    }
+    if (storageAvailable) {
+      try {
+        const raw = JSON.stringify(next);
+        localStorage.setItem(key, raw);
+        saved = raw;
+      } catch { storageAvailable = false; }
+    }
+  }
+  trip = next;
+  byId("storage-note").hidden = storageAvailable;
+  if (draw) render();
+  return true;
+}
+
+window.addEventListener("storage", event => {
+  if ((event.key === key || event.key === null) && storageAvailable) {
+    const latest = readStored();
+    if (latest !== saved) adopt(latest);
+  }
+});
+
+function patchRound(values, draw = true) {
+  return trip.round && commit({ ...trip, round: { ...trip.round, ...values } }, draw);
+}
+function focusHeading() { byId("title").focus({ preventScroll: true }); }
+
+function stopHardware() {
+  generation++;
+  watching = false;
+  if (watchId !== null) navigator.geolocation?.clearWatch(watchId);
+  watchId = null;
+  meter = null;
+  if (chimeContext) { void chimeContext.close().catch(() => {}); chimeContext = null; }
+  if (wakeLock) { void wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+
+function armChime() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!trip.chime || !Audio) return;
+  try {
+    chimeContext = new Audio();
+    void chimeContext.resume().catch(() => {});
+  } catch { chimeContext = null; }
+}
+
+function ringChime() {
+  const ctx = chimeContext;
+  if (!ctx || ctx.state !== "running") return;
+  try {
+    [784, 1175].forEach((frequency, i) => {
+      const t = ctx.currentTime + i * .14;
+      const note = ctx.createOscillator();
+      const volume = ctx.createGain();
+      note.frequency.value = frequency;
+      volume.gain.setValueAtTime(.001, t);
+      volume.gain.exponentialRampToValueAtTime(.07, t + .012);
+      volume.gain.exponentialRampToValueAtTime(.001, t + .38);
+      note.connect(volume).connect(ctx.destination);
+      if (i === 1) note.onended = () => { void ctx.close().catch(() => {}); };
+      note.start(t); note.stop(t + .39);
+    });
+    chimeContext = null;
+  } catch { /* stopHardware closes the context if audio was interrupted. */ }
+}
+
+async function keepAwake(token) {
+  if (!navigator.wakeLock || document.hidden) return;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (token === generation && watching) wakeLock = lock;
+    else await lock.release();
+  } catch { /* Screen locking is controlled by the browser and device. */ }
+}
+
+function status(title, detail, retry = false) {
+  gpsStatus = { title, detail, retry };
+}
+
+function pauseGPS(title, detail, retry = false) {
+  stopHardware();
+  status(title, detail, retry);
+  if (trip.round?.phase === "ride" && trip.round.owner === tabId) patchRound({ owner: null });
+  else render();
+}
+
+function startGPS() {
+  const round = trip.round;
+  if (!round || !["guess", "ride"].includes(round.phase)) return;
+  stopHardware();
+  peek = false;
+  if (!patchRound({ phase: "ride", owner: tabId }, false)) return;
+  if (!window.isSecureContext) {
+    pauseGPS("GPS needs a secure connection", "Open the HTTPS game link in your phone’s browser, then retry.", true);
+    return;
+  }
+  if (!navigator.geolocation) {
+    pauseGPS("Location is unavailable", "Open the game in a browser with location access and turn on device location services.", true);
+    return;
+  }
+
+  const token = generation;
+  const current = () => watching && token === generation && trip.round?.id === round.id && trip.round.owner === tabId;
+  meter = new MileMeter(round.meters);
+  watching = true;
+  armChime();
+  status("Finding GPS", "Allow location when prompted. Keep this screen open while you count.");
+  render();
+  focusHeading();
+
+  function positionReceived(position) {
+    if (!current()) return;
+    const result = meter.accept(position);
+    if (result === "ignored") return;
+    if (result === "finished") {
+      ringChime();
+      stopHardware();
+      peek = false;
+      if (patchRound({ phase: "count", meters: MILE_METERS, owner: null })) {
+        focusHeading();
+        announce("One mile complete. Enter the final count.");
+        navigator.vibrate?.(180);
+      }
+      return;
+    }
+    if (result === "weak") {
+      status("Waiting for a clearer signal", "Your distance is saved. Tracking continues when location accuracy improves.", true);
+    } else if (result === "reacquiring") {
+      status("Checking GPS", "Waiting for a reliable starting point after a sudden location change.", true);
+    } else {
+      status("GPS tracking", "Keep this screen open. Current accuracy is about " + Math.ceil(position.coords.accuracy) + " m.");
+    }
+    if (meter.meters !== trip.round.meters && !patchRound({ meters: meter.meters }, false)) return;
+    if (!peek) updateRideView();
+  }
+
+  function positionFailed(error) {
+    if (!current()) return;
+    if (error.code === 1) {
+      pauseGPS("Location access is off", "Allow location for this site in your browser settings, then retry GPS.", true);
+      return;
+    }
+    meter.noteUnavailable();
+    status(error.code === 3 ? "GPS is taking longer" : "GPS signal unavailable",
+      "Your distance is saved. Waiting for a fresh location reading. You can also retry GPS.", true);
+    if (!peek) updateRideView();
+  }
+
+  try {
+    const id = navigator.geolocation.watchPosition(positionReceived, positionFailed,
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+    if (current()) {
+      watchId = id;
+      void keepAwake(token);
+    } else navigator.geolocation.clearWatch(id);
+  } catch {
+    pauseGPS("GPS could not start", "Open the game directly in your phone’s browser, allow location, and retry.", true);
+  }
+}
+
+function pauseWhenHidden() {
+  if (watching) pauseGPS("GPS paused", "Your distance is saved. Resume GPS and keep the game visible for the rest of the mile.");
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseWhenHidden(); });
+window.addEventListener("pagehide", pauseWhenHidden);
+
+function updateRideView() {
+  const distance = trip.round.meters;
+  const hundredths = Math.floor(100 * distance / MILE_METERS);
+  byId("distance").textContent = (hundredths / 100).toFixed(2);
+  const progress = byId("progress");
+  progress.setAttribute("aria-valuenow", hundredths);
+  progress.firstElementChild.style.width = distance / MILE_METERS * 100 + "%";
+  if (byId("signal").textContent !== gpsStatus.title) byId("signal").textContent = gpsStatus.title;
+  byId("signal-detail").textContent = gpsStatus.detail;
+  const direct = byId("open-direct");
+  direct.hidden = watching || !gpsStatus.retry || window.top === window || location.protocol !== "https:";
+  if (!direct.hidden) direct.href = location.href;
+  byId("retry").hidden = !watching || !gpsStatus.retry;
+  byId("primary").textContent = watching ? "Pause GPS" : gpsStatus.retry ? "Retry GPS" : "Resume GPS";
+}
+
+function renderScores() {
+  const readings = byId("readings");
+  readings.replaceChildren();
+  const awards = new Map(trip.last?.results.map(r => [r.id, r]) ?? []);
+  for (const p of trip.players) {
+    const panel = instantiate("readout-template");
+    panel.querySelector(".player-name").textContent = p.name;
+    const award = awards.get(p.id);
+    const value = scoreScope === "mile" ? award?.earned ?? 0 : p.points;
+    const digits = panel.querySelector(".digits");
+    digits.textContent = String(value).padStart(2, "0");
+    digits.classList.toggle("long", value > 99);
+    digits.setAttribute("aria-label", value + (scoreScope === "mile" ? " points last mile" : " trip points"));
+    const detail = panel.querySelector(".point-detail");
+    if (!award) detail.textContent = scoreScope === "mile" ? "Joined after this mile" : "trip points";
+    else detail.textContent = scoreScope === "mile" ? "Guessed " + award.guess + " · " + p.points + " trip pts"
+      : "Guessed " + award.guess + " · +" + award.earned + " last mile";
+    readings.append(panel);
+  }
+  byId("score-switch").hidden = !trip.last;
+  for (const button of document.querySelectorAll("[data-scope]")) button.setAttribute("aria-pressed", button.dataset.scope === scoreScope);
+}
+
+function stepper(id, labelText, value, fieldName, saveValue) {
+  const row = instantiate("stepper-template");
+  const label = row.querySelector("label");
+  const input = row.querySelector("input");
+  const buttons = [...row.querySelectorAll("button")];
+  input.id = id;
+  input.value = value;
+  input.setAttribute("aria-label", fieldName);
+  label.htmlFor = id;
+  label.textContent = labelText;
+  function bounds() {
+    buttons[0].disabled = input.validity.valid && input.valueAsNumber === 0;
+    buttons[1].disabled = input.validity.valid && input.valueAsNumber === 999;
+  }
+  function update() {
+    if (input.validity.valid && validCount(input.valueAsNumber)) saveValue(input.valueAsNumber);
+    bounds();
+  }
+  for (const button of buttons) {
+    const change = Number(button.dataset.step);
+    button.setAttribute("aria-label", (change > 0 ? "Increase " : "Decrease ") + fieldName);
+    button.addEventListener("click", () => {
+      input.value = Math.min(999, Math.max(0, Math.trunc(input.valueAsNumber || 0) + change));
+      update();
+    });
+  }
+  input.addEventListener("input", update);
+  bounds();
+  return row;
+}
+
+function guessRows() {
+  const rows = byId("guess-rows");
+  rows.replaceChildren();
+  for (const p of trip.players) {
+    rows.append(stepper("guess-" + p.id, p.name, trip.round.guesses[p.id], p.name + "’s guess", n => {
+      if (trip.round?.phase === "guess") patchRound({ guesses: { ...trip.round.guesses, [p.id]: n } }, false);
+    }));
+  }
+}
+function guessesText() { return trip.players.map(p => p.name + " guessed " + trip.round.guesses[p.id] + ".").join(" "); }
+
+function render() {
+  const round = trip.round;
+  const phase = !round || peek ? "score" : round.phase;
+  const number = trip.completed + 1;
+  byId("title").textContent = { score: "Trip scoreboard", guess: "Make your guesses",
+    ride: round ? "Spot " + topics[round.topic][1] + "!" : "", count: "Mile complete!" }[phase];
+  byId("mile-label").textContent = phase === "score" ? (trip.completed ? "After mile " + trip.completed : "Ready for mile 1")
+    : "Mile " + number + (phase === "ride" ? " · GPS round" : "");
+  const sub = byId("subtitle");
+  sub.hidden = !(phase === "score" && trip.last);
+  if (!sub.hidden) {
+    const { actual, topic } = trip.last;
+    sub.textContent = actual + " " + topics[topic][actual === 1 ? 0 : 1] + " spotted";
+  }
+  const menu = byId("menu");
+  menu.hidden = peek && !!round;
+  menu.textContent = round ? "Trip score" : "Players";
+  byId("backglass").hidden = !["score","ride"].includes(phase);
+  byId("readings").hidden = phase !== "score";
+  byId("odometer").hidden = phase !== "ride";
+  byId("score-switch").hidden = true;
+  for (const section of ["guess","ride","count"]) byId(section + "-panel").hidden = phase !== section;
+  byId("first-tip").hidden = phase !== "score" || trip.completed !== 0 || peek;
+  byId("rules").hidden = phase === "ride" || phase === "count";
+  byId("tie-rule").hidden = phase !== "guess";
+  byId("minor-actions").hidden = !round || peek;
+  byId("retry").hidden = true;
+  byId("storage-note").hidden = storageAvailable;
+  const primary = byId("primary");
+  if (phase === "score") {
+    renderScores();
+    primary.textContent = peek ? "Back to mile " + number : trip.completed ? "Play next mile" : "Play first mile";
+  } else if (phase === "guess") {
+    byId("topic").value = round.topic;
+    byId("chime").checked = trip.chime;
+    byId("chime").parentElement.hidden = !(window.AudioContext || window.webkitAudioContext);
+    guessRows();
+    primary.textContent = "Start GPS mile";
+  } else if (phase === "ride") {
+    byId("ride-guesses").textContent = guessesText();
+    updateRideView();
+  } else {
+    const label = titleCase(topics[round.topic][1]) + " spotted";
+    byId("final-row").replaceChildren(stepper("actual", label, round.actual, "final count", n => {
+      if (trip.round?.phase === "count") patchRound({ actual: n }, false);
+    }));
+    byId("final-guesses").textContent = guessesText();
+    primary.textContent = "Score this mile";
+  }
+}
+
+for (const [i, topic] of topics.entries()) byId("topic").add(new Option(titleCase(topic[1]), i));
+byId("chime").addEventListener("change", event => {
+  if (trip.round?.phase === "guess") commit({ ...trip, chime: event.target.checked }, false);
+});
+byId("topic").addEventListener("change", event => {
+  if (trip.round?.phase === "guess") patchRound({ topic: Number(event.target.value) }, false);
+});
+for (const button of document.querySelectorAll("[data-scope]")) button.addEventListener("click", () => {
+  scoreScope = button.dataset.scope;
+  renderScores();
+  announce(button.textContent + " shown.");
+});
+
+byId("primary").addEventListener("click", () => {
+  if (peek) { peek = false; render(); focusHeading(); return; }
+  if (!trip.round) {
+    scoreScope = "trip";
+    if (commit(beginRound(trip))) focusHeading();
+  } else if (trip.round.phase === "guess") {
+    if ([...byId("guess-rows").querySelectorAll("input")].every(input => input.reportValidity())) startGPS();
+  } else if (trip.round.phase === "ride") {
+    if (watching) pauseGPS("GPS paused", "Resume to keep measuring from here. Distance traveled while paused is excluded.");
+    else startGPS();
+  } else if (byId("actual").reportValidity()) {
+    scoreScope = "trip";
+    if (commit(finishRound(trip))) {
+      focusHeading();
+      announce(trip.players.map(p => p.name + " has " + p.points + " trip points.").join(" "));
+    }
+  }
+});
+byId("retry").addEventListener("click", startGPS);
+byId("discard").addEventListener("click", () => {
+  if (!trip.round) return;
+  const roundId = trip.round.id;
+  const discard = () => {
+    if (trip.round?.id !== roundId) return;
+    stopHardware(); peek = false; scoreScope = "trip";
+    if (commit({ ...trip, round: null })) focusHeading();
+  };
+  if (trip.round.phase === "guess") discard();
+  else confirmChange("Cancel this mile?", "This round’s guesses and distance will be discarded. Your trip points are saved.", "Cancel mile", discard);
+});
+
+function confirmChange(title, description, actionLabel, callback) {
+  confirmAction = callback;
+  byId("confirm-title").textContent = title;
+  byId("confirm-description").textContent = description;
+  byId("confirm").textContent = actionLabel;
+  byId("confirm-dialog").showModal();
+}
+byId("keep").addEventListener("click", () => { confirmAction = null; byId("confirm-dialog").close(); });
+byId("confirm-dialog").addEventListener("cancel", () => { confirmAction = null; });
+byId("confirm").addEventListener("click", () => {
+  const apply = confirmAction;
+  confirmAction = null;
+  byId("confirm-dialog").close();
+  apply?.();
+});
+
+const roster = byId("player-fields");
+function numberRoster() {
+  [...roster.children].forEach((row, i) => {
+    row.querySelector("label").textContent = "Player " + (i + 1);
+    const remove = row.querySelector("button");
+    remove.disabled = roster.children.length <= 2;
+    remove.setAttribute("aria-label", "Remove player " + (i + 1));
+  });
+}
+function appendPlayer(id, name) {
+  const row = document.createElement("div");
+  row.className = "roster-row";
+  row.dataset.player = id;
+  const label = document.createElement("label");
+  const inputs = document.createElement("div");
+  inputs.className = "roster-inputs";
+  const input = document.createElement("input");
+  input.className = "name-input";
+  input.id = "name-" + id;
+  input.required = true;
+  input.maxLength = 24;
+  input.autocomplete = "off";
+  input.value = name;
+  input.addEventListener("input", () => input.setCustomValidity(""));
+  label.htmlFor = input.id;
+  const remove = document.createElement("button");
+  remove.type = "button"; remove.className = "secondary"; remove.textContent = "Remove";
+  remove.addEventListener("click", () => { if (roster.children.length > 2) { row.remove(); numberRoster(); } });
+  inputs.append(input, remove);
+  row.append(label, inputs);
+  roster.append(row);
+  numberRoster();
+  return input;
+}
+function draftPlayers() {
+  const players = [];
+  for (const row of roster.children) {
+    const input = row.querySelector("input");
+    const name = input.value.trim();
+    if (!name) { input.setCustomValidity("Enter a player name."); input.reportValidity(); return null; }
+    const id = row.dataset.player;
+    players.push({ id, name, points: trip.players.find(p => p.id === id)?.points ?? 0 });
+  }
+  return players;
+}
+byId("menu").addEventListener("click", () => {
+  if (trip.round) { peek = true; scoreScope = "trip"; render(); focusHeading(); return; }
+  roster.replaceChildren();
+  for (const p of trip.players) appendPlayer(p.id, p.name);
+  byId("new-trip").hidden = trip.completed === 0;
+  byId("players-dialog").showModal();
+});
+byId("add-player").addEventListener("click", () => appendPlayer(makeId(), "Player " + (roster.children.length + 1)).select());
+byId("close-players").addEventListener("click", () => byId("players-dialog").close());
+byId("players-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const players = draftPlayers();
+  if (!players || trip.round) return;
+  const save = () => {
+    byId("players-dialog").close();
+    commit({ ...trip, players });
+  };
+  const removed = trip.players.filter(p => p.points > 0 && !players.some(n => n.id === p.id));
+  if (removed.length) confirmChange("Remove scored players?", "Saving this list removes the trip points for " + removed.map(p => p.name).join(", ") + ".", "Save list", save);
+  else save();
+});
+byId("new-trip").addEventListener("click", () => {
+  const players = draftPlayers();
+  if (!players || trip.round) return;
+  confirmChange("Start a new trip?", "All selected players will start at zero points on mile 1.", "Start new trip", () => {
+    byId("players-dialog").close();
+    scoreScope = "trip"; peek = false;
+    if (commit(newTrip(players, trip.chime))) focusHeading();
+  });
+});
+
+render();
