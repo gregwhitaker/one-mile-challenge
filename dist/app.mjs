@@ -407,7 +407,6 @@ function render() {
   byId("rules").hidden = phase === "ride" || phase === "count";
   byId("tie-rule").hidden = phase !== "guess";
   byId("minor-actions").hidden = demoMode || !round || peek;
-  byId("demo-entry").hidden = demoMode || watching || phase === "count";
   byId("retry").hidden = true;
   byId("storage-note").hidden = storageAvailable;
   const primary = byId("primary");
@@ -452,11 +451,6 @@ if (demoMode) {
 }
 byId("spot-add").addEventListener("click", () => tapCounter(1));
 byId("spot-undo").addEventListener("click", () => tapCounter(-1));
-byId("demo-entry").addEventListener("click", event => {
-  // Leave a memory-only trip open if the browser has blocked persistent storage.
-  if (!storageAvailable) event.currentTarget.target = "_blank";
-  try { sessionStorage.removeItem(demoKey); } catch { /* The demo can also run in memory. */ }
-});
 byId("chime").addEventListener("change", event => {
   if (trip.round?.phase === "guess") commit({ ...trip, chime: event.target.checked }, false);
 });
