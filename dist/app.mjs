@@ -1,4 +1,4 @@
-import { beginDemoRound, beginRound, demoSightings, finishRound, makeId, newTrip, readTrip, titleCase, topics, validCount } from "./game.mjs";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, finishRound, makeId, newTrip, readTrip, titleCase, topics, validCount } from "./game.mjs";
 import { MILE_METERS, MileMeter } from "./gps.mjs";
 
 const byId = id => document.getElementById(id);
@@ -20,6 +20,7 @@ let trip = readTrip(saved) ?? initialTrip();
 let peek = false;
 let scoreScope = "trip";
 let watching = false;
+let gpsReady = false;
 let watchId = null;
 let generation = 0;
 let wakeLock = null;
@@ -82,6 +83,7 @@ function focusHeading() { byId("title").focus({ preventScroll: true }); }
 function stopHardware() {
   generation++;
   watching = false;
+  gpsReady = false;
   if (watchId !== null) navigator.geolocation?.clearWatch(watchId);
   watchId = null;
   meter = null;
@@ -149,10 +151,12 @@ function completeMile() {
   ringChime();
   stopHardware();
   peek = false;
-  const actual = demoMode ? demoSightings(MILE_METERS) : trip.round.actual;
+  const round = trip.round;
+  const useDemoCount = demoMode && round.usedClicker !== true && round.actual === 0;
+  const actual = useDemoCount ? demoSightings(MILE_METERS) : round.actual;
   if (patchRound({ phase: "count", meters: MILE_METERS, owner: null, actual })) {
     focusHeading();
-    announce("One mile complete. Enter the final count.");
+    announce("One mile complete. Review the count before scoring.");
     if (!demoMode) navigator.vibrate?.(180);
   }
 }
@@ -209,6 +213,7 @@ function startGPS() {
     } else if (result === "reacquiring") {
       status("Checking GPS", "Waiting for a reliable starting point after a sudden location change.", true);
     } else {
+      gpsReady = true;
       status("GPS tracking", "Keep this screen open. Current accuracy is about " + Math.ceil(position.coords.accuracy) + " m.");
     }
     if (meter.meters !== trip.round.meters && !patchRound({ meters: meter.meters }, false)) return;
@@ -265,7 +270,28 @@ function updateDemoSightings() {
   byId("demo-objects").textContent = Array(count).fill(topic[2]).join(" ");
 }
 
+function canCountSightings() {
+  return trip.round?.phase === "ride" && !peek &&
+    (demoMode || (watching && gpsReady && trip.round.owner === tabId));
+}
+
+function updateCounter() {
+  const count = trip.round.actual;
+  const output = byId("spot-count");
+  if (output.value !== String(count)) output.value = String(count);
+  const enabled = canCountSightings();
+  byId("spot-add").disabled = !enabled || !validCount(count + 1);
+  byId("spot-undo").disabled = !enabled || count === 0;
+}
+
+function tapCounter(change) {
+  if (!canCountSightings()) return;
+  const next = changeSightingCount(trip, change);
+  if (next !== trip && commit(next, false)) updateCounter();
+}
+
 function updateRideView() {
+  updateCounter();
   const distance = trip.round.meters;
   const hundredths = Math.floor(100 * distance / MILE_METERS);
   byId("distance").textContent = (hundredths / 100).toFixed(2);
@@ -373,6 +399,7 @@ function render() {
   byId("backglass").hidden = !["score","ride"].includes(phase);
   byId("readings").hidden = phase !== "score";
   byId("odometer").hidden = phase !== "ride";
+  byId("spot-counter").hidden = phase !== "ride";
   byId("demo-sightings").hidden = !demoMode || (phase !== "ride" && phase !== "count");
   byId("score-switch").hidden = true;
   for (const section of ["guess","ride","count"]) byId(section + "-panel").hidden = phase !== section;
@@ -384,6 +411,9 @@ function render() {
   byId("retry").hidden = true;
   byId("storage-note").hidden = storageAvailable;
   const primary = byId("primary");
+  const riding = phase === "ride" && (demoMode || watching);
+  primary.classList.toggle("secondary", riding);
+  primary.classList.toggle("primary", !riding);
   if (phase === "score") {
     renderScores();
     if (peek) primary.textContent = "Back to mile " + number;
@@ -396,6 +426,7 @@ function render() {
     guessRows();
     primary.textContent = demoMode ? "Start demo mile" : "Start GPS mile";
   } else if (phase === "ride") {
+    byId("spot-topic").textContent = topics[round.topic][0];
     byId("ride-guesses").textContent = guessesText();
     updateRideView();
   } else {
@@ -412,13 +443,15 @@ function render() {
 for (const [i, topic] of topics.entries()) byId("topic").add(new Option(titleCase(topic[1]), i));
 if (demoMode) {
   byId("exit-demo").hidden = false;
-  byId("guess-help").textContent = "Use the sample guesses or make your own. The demo drives a mile in " + demoSeconds + " seconds.";
+  byId("guess-help").textContent = "The demo mile takes " + demoSeconds + " seconds. Tap once per sighting, or just watch to use the demo count.";
   byId("ride-panel").setAttribute("aria-label", "Demo guesses");
   byId("signal").hidden = true;
   byId("signal-detail").hidden = true;
   byId("storage-note").textContent = "This browser can keep your demo only while this page is open.";
   document.querySelector('[data-scope="trip"]').textContent = "Demo points";
 }
+byId("spot-add").addEventListener("click", () => tapCounter(1));
+byId("spot-undo").addEventListener("click", () => tapCounter(-1));
 byId("demo-entry").addEventListener("click", event => {
   // Leave a memory-only trip open if the browser has blocked persistent storage.
   if (!storageAvailable) event.currentTarget.target = "_blank";

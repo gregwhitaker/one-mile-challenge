@@ -39,6 +39,14 @@ export function demoSightings(meters) {
   return demoStops.filter(miles => meters >= miles * MILE_METERS).length;
 }
 
+export function changeSightingCount(trip, change) {
+  const round = trip.round;
+  if (round?.phase !== "ride" || (change !== 1 && change !== -1)) return trip;
+  const actual = round.actual + change;
+  if (!validCount(actual)) return trip;
+  return { ...trip, round: { ...round, actual, usedClicker: true } };
+}
+
 export function finishRound(trip) {
   const r = trip.round;
   if (r?.phase !== "count" || r.meters !== MILE_METERS || !validCount(r.actual)) return trip;

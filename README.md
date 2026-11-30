@@ -1,8 +1,8 @@
 # One-Mile Challenge
 
-A mobile road-trip game with a Blue ice pinball scoreboard. Open **Players** to name the passengers, pick something to spot, and enter a guess for each player. Tap **Start GPS mile** and allow location. At the finish, enter the group’s count. An exact guess earns two points and the closest guess earns one. Tied winners each get the award.
+A mobile road-trip game with a Blue ice pinball scoreboard. Open **Players** to name the passengers, pick something to spot, and enter a guess for each player. Tap **Start GPS mile** and allow location. During the mile, tap **+1** each time the group spots the target. **Undo** takes one off. At the finish, review the count and score the mile. An exact guess earns two points and the closest guess earns one. Tied winners each get the award.
 
-Choose **Try a demo round** to play from your seat using an eight-second simulated drive. Use the sample guesses or change them, watch the sightings, then select **Score this mile**. Demo scores stay in the tab’s session storage. **Exit demo** returns to the real trip.
+Choose **Try a demo round** to play from your seat using an eight-second simulated drive. Use the sample guesses or change them. You can tap the clicker for each sighting or just watch to use the sample count. Select **Score this mile** to see the scoreboard. Demo scores stay in the tab’s session storage. **Exit demo** returns to the real trip.
 
 ## Run locally
 

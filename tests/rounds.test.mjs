@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MileMeter, MILE_METERS, segmentMeters } from "../dist/gps.mjs";
-import { beginDemoRound, beginRound, demoSightings, finishRound, newTrip, readTrip } from "../dist/game.mjs";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, finishRound, newTrip, readTrip } from "../dist/game.mjs";
 
 const base = 1_800_000_000_000;
 const degreesPerMeter = 180 / (Math.PI * 6371008.8);
@@ -101,6 +101,29 @@ test("real trips start at zero and only a completed mile can be scored", () => {
   active.round.phase = "count";
   assert.equal(finishRound(active), active);
   assert.equal(readTrip(JSON.stringify(active)), null);
+});
+test("the ride clicker survives reload, respects both bounds and resets for the next mile", () => {
+  const guess = beginRound(newTrip());
+  assert.equal(changeSightingCount(guess, 1), guess);
+  const ride = { ...guess, round: { ...guess.round, phase: "ride", meters: 300 } };
+  assert.equal(changeSightingCount(ride, -1), ride);
+  const first = changeSightingCount(ride, 1);
+  assert.equal(ride.round.actual, 0);
+  const saved = readTrip(JSON.stringify(changeSightingCount(first, 1)));
+  assert.equal(saved.round.actual, 2);
+  assert.equal(saved.round.meters, 300);
+  const zero = changeSightingCount(changeSightingCount(saved, -1), -1);
+  assert.equal(zero.round.actual, 0);
+  assert.equal(zero.round.usedClicker, true);
+  const full = { ...ride, round: { ...ride.round, actual: 999 } };
+  assert.equal(changeSightingCount(full, 1), full);
+  const end = { ...saved, round: { ...saved.round, phase: "count", meters: MILE_METERS } };
+  assert.equal(changeSightingCount(end, 1), end);
+  const scored = finishRound(end);
+  assert.equal(scored.last.actual, 2);
+  const next = beginRound(scored);
+  assert.equal(next.round.actual, 0);
+  assert.ok(!next.round.usedClicker);
 });
 test("the sample mile reveals sightings, awards points, and can be played again", () => {
   const demo = beginDemoRound();

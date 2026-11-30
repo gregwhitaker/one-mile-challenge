@@ -40,12 +40,22 @@
           <div class="pin-deck" aria-hidden="true"><i class="paddle"></i><i class="paddle right"></i><i class="steel-ball play-ball"></i></div>
         </div>
       </section>
+      <section class="spot-counter" id="spot-counter" aria-label="Sighting counter" hidden>
+        <div class="spot-readout">
+          <label for="spot-count">Your count</label>
+          <output id="spot-count" aria-live="polite" aria-atomic="true">0</output>
+          <button id="spot-undo" class="quiet-button" type="button" aria-label="Undo last sighting" disabled>Undo</button>
+        </div>
+        <button id="spot-add" class="primary spot-button" type="button" disabled>
+          <span class="spot-increment">+1</span> <span id="spot-topic">red car</span>
+        </button>
+      </section>
       <div id="score-switch" role="group" aria-label="Score display" hidden>
         <button type="button" data-scope="trip" aria-pressed="true">Trip points</button>
         <button type="button" data-scope="mile" aria-pressed="false">Last mile</button>
       </div>
       <div class="demo-sightings" id="demo-sightings" hidden>
-        <div><p class="meter-label">Demo sightings</p><strong id="demo-tally" role="status"></strong></div>
+        <div><p class="meter-label">On the demo road</p><strong id="demo-tally" role="status"></strong></div>
         <span class="demo-objects" id="demo-objects" aria-hidden="true"></span>
       </div>
 
@@ -68,7 +78,7 @@
       </section>
 
       <div class="controls">
-        <p id="first-tip" class="how-to">Guess how many red cars you’ll spot in one mile. Count together, then enter the total.</p>
+        <p id="first-tip" class="how-to">Guess how many red cars you’ll spot in one mile. Tap the counter each time one goes by.</p>
         <p id="rules" class="rules">Exact guess <strong>+2</strong> <span aria-hidden="true">·</span> Closest guess <strong>+1</strong><span id="tie-rule" hidden> · Tied winners each score.</span></p>
         <button id="primary" class="primary" type="button">Play first mile</button>
         <a id="demo-entry" class="secondary" href="?mode=demo" rel="noopener" hidden>Try a demo round</a>
