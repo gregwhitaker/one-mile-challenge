@@ -63,6 +63,10 @@ h2 { font-size: 1.45rem; line-height: 1.2; letter-spacing: -.045em; }
 .primary { border: 1px solid var(--bar); color: var(--main-ink); background: var(--main); min-height: 3.15rem; padding: .65rem 1rem; box-shadow: 0 3px 0 #112142; }
 .primary:active { box-shadow: 0 1px 0 #112142; transform: translateY(1px); }
 .secondary { color: var(--ink); background: #233966; border: 1px solid var(--edge); padding: .3rem .75rem; font-size: .9rem; }
+a.secondary { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+#exit-demo { white-space: nowrap; }
+.demo-sightings { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem .8rem; margin-top: 1rem; padding: .65rem .9rem; border: 1px solid var(--edge); border-radius: .7rem; background: var(--bar); }
+.demo-objects { font-size: clamp(1.35rem,5vw,1.8rem); line-height: 1.5; }
 .quiet-button { background: transparent; border: 0; color: var(--quiet); font-size: .9rem; padding: .35rem .75rem; text-decoration: underline; text-underline-offset: 3px; }
 .minor-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .panel { margin-top: 1.1rem; }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MileMeter, MILE_METERS, segmentMeters } from "../dist/gps.mjs";
-import { beginRound, finishRound, newTrip, readTrip } from "../dist/game.mjs";
+import { beginDemoRound, beginRound, demoSightings, finishRound, newTrip, readTrip } from "../dist/game.mjs";
 
 const base = 1_800_000_000_000;
 const degreesPerMeter = 180 / (Math.PI * 6371008.8);
@@ -101,6 +101,20 @@ test("real trips start at zero and only a completed mile can be scored", () => {
   active.round.phase = "count";
   assert.equal(finishRound(active), active);
   assert.equal(readTrip(JSON.stringify(active)), null);
+});
+test("the sample mile reveals sightings, awards points, and can be played again", () => {
+  const demo = beginDemoRound();
+  assert.equal(beginDemoRound(demo), demo);
+  assert.deepEqual([0, .25, .50, .75, 1].map(miles => demoSightings(miles * MILE_METERS)), [0, 1, 2, 3, 4]);
+  const count = { ...demo.round, phase: "count", meters: MILE_METERS, actual: demoSightings(MILE_METERS) };
+  const result = finishRound({ ...demo, round: count });
+  assert.deepEqual(result.players.map(p => [p.name, p.points]), [["Maya", 2], ["Leo", 0]]);
+  const next = beginDemoRound(readTrip(JSON.stringify(result)));
+  assert.equal(next.completed, 1);
+  assert.equal(next.round.phase, "guess");
+  assert.equal(next.round.meters, 0);
+  assert.deepEqual(next.players, result.players);
+  assert.deepEqual(Object.values(beginRound(newTrip()).round.guesses), [0, 0]);
 });
 test("exact and equally close winners each score once, with totals surviving reload", () => {
   const empty = newTrip(["Maya","Leo","Sam"].map((name, i) => ({id: String(i), name})));

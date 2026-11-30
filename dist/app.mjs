@@ -1,17 +1,22 @@
-import { beginRound, finishRound, makeId, newTrip, readTrip, titleCase, topics, validCount } from "./game.mjs";
+import { beginDemoRound, beginRound, demoSightings, finishRound, makeId, newTrip, readTrip, titleCase, topics, validCount } from "./game.mjs";
 import { MILE_METERS, MileMeter } from "./gps.mjs";
 
 const byId = id => document.getElementById(id);
 const instantiate = id => byId(id).content.firstElementChild.cloneNode(true);
-const key = "one-mile-challenge.trip.v1";
+const demoMode = new URLSearchParams(location.search).get("mode") === "demo";
+const demoKey = "one-mile-challenge.demo.v1";
+const demoSeconds = 8;
+const key = demoMode ? demoKey : "one-mile-challenge.trip.v1";
+const tripStorage = () => demoMode ? sessionStorage : localStorage;
+const initialTrip = () => demoMode ? beginDemoRound() : newTrip();
 const tabId = makeId();
 let storageAvailable = true;
 function readStored() {
-  try { return localStorage.getItem(key); }
+  try { return tripStorage().getItem(key); }
   catch { storageAvailable = false; return null; }
 }
 let saved = readStored();
-let trip = readTrip(saved) ?? newTrip();
+let trip = readTrip(saved) ?? initialTrip();
 let peek = false;
 let scoreScope = "trip";
 let watching = false;
@@ -21,6 +26,7 @@ let wakeLock = null;
 let meter = null;
 let chimeContext = null;
 let confirmAction = null;
+let demoClock = null;
 const resumeStatus = () => ({ title: "GPS paused", detail: "Resume to measure the rest of this mile from your current location.", retry: false });
 let gpsStatus = resumeStatus();
 
@@ -28,7 +34,7 @@ function announce(message) { byId("announcement").textContent = message; }
 
 function adopt(raw) {
   saved = raw;
-  trip = readTrip(raw) ?? newTrip();
+  trip = readTrip(raw) ?? initialTrip();
   if (trip.round?.phase !== "ride" || trip.round.owner !== tabId) {
     stopHardware();
     gpsStatus = resumeStatus();
@@ -50,7 +56,7 @@ function commit(next, draw = true) {
     if (storageAvailable) {
       try {
         const raw = JSON.stringify(next);
-        localStorage.setItem(key, raw);
+        tripStorage().setItem(key, raw);
         saved = raw;
       } catch { storageAvailable = false; }
     }
@@ -62,7 +68,7 @@ function commit(next, draw = true) {
 }
 
 window.addEventListener("storage", event => {
-  if ((event.key === key || event.key === null) && storageAvailable) {
+  if (!demoMode && (event.key === key || event.key === null) && storageAvailable) {
     const latest = readStored();
     if (latest !== saved) adopt(latest);
   }
@@ -132,9 +138,43 @@ function pauseGPS(title, detail, retry = false) {
   else render();
 }
 
+function stopDemoClock() {
+  window.clearInterval(demoClock);
+  demoClock = null;
+}
+
+function completeMile() {
+  if (trip.round?.phase !== "ride") return;
+  stopDemoClock();
+  ringChime();
+  stopHardware();
+  peek = false;
+  const actual = demoMode ? demoSightings(MILE_METERS) : trip.round.actual;
+  if (patchRound({ phase: "count", meters: MILE_METERS, owner: null, actual })) {
+    focusHeading();
+    announce("One mile complete. Enter the final count.");
+    if (!demoMode) navigator.vibrate?.(180);
+  }
+}
+
+function runDemoClock() {
+  if (!demoMode || document.hidden || demoClock !== null || trip.round?.phase !== "ride") return;
+  const round = trip.round;
+  const start = performance.now();
+  demoClock = window.setInterval(() => {
+    if (trip.round?.id !== round.id || trip.round.phase !== "ride") {
+      stopDemoClock();
+      return;
+    }
+    const meters = round.meters + (performance.now() - start) / (demoSeconds * 1000) * MILE_METERS;
+    if (meters >= MILE_METERS) completeMile();
+    else if (patchRound({ meters }, false)) updateRideView();
+  }, 160);
+}
+
 function startGPS() {
   const round = trip.round;
-  if (!round || !["guess", "ride"].includes(round.phase)) return;
+  if (demoMode || !round || !["guess", "ride"].includes(round.phase)) return;
   stopHardware();
   peek = false;
   if (!patchRound({ phase: "ride", owner: tabId }, false)) return;
@@ -161,14 +201,7 @@ function startGPS() {
     const result = meter.accept(position);
     if (result === "ignored") return;
     if (result === "finished") {
-      ringChime();
-      stopHardware();
-      peek = false;
-      if (patchRound({ phase: "count", meters: MILE_METERS, owner: null })) {
-        focusHeading();
-        announce("One mile complete. Enter the final count.");
-        navigator.vibrate?.(180);
-      }
+      completeMile();
       return;
     }
     if (result === "weak") {
@@ -207,10 +240,30 @@ function startGPS() {
 }
 
 function pauseWhenHidden() {
+  if (demoMode) stopDemoClock();
   if (watching) pauseGPS("GPS paused", "Your distance is saved. Resume GPS and keep the game visible for the rest of the mile.");
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden) pauseWhenHidden(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseWhenHidden();
+  else runDemoClock();
+});
 window.addEventListener("pagehide", pauseWhenHidden);
+window.addEventListener("pageshow", event => {
+  if (event.persisted && storageAvailable) {
+    const latest = readStored();
+    if (latest !== saved) adopt(latest);
+  }
+  runDemoClock();
+});
+
+function updateDemoSightings() {
+  const count = demoSightings(trip.round.meters);
+  const topic = topics[trip.round.topic];
+  const tally = count + " " + topic[count === 1 ? 0 : 1];
+  if (byId("demo-tally").textContent === tally) return;
+  byId("demo-tally").textContent = tally;
+  byId("demo-objects").textContent = Array(count).fill(topic[2]).join(" ");
+}
 
 function updateRideView() {
   const distance = trip.round.meters;
@@ -219,6 +272,11 @@ function updateRideView() {
   const progress = byId("progress");
   progress.setAttribute("aria-valuenow", hundredths);
   progress.firstElementChild.style.width = distance / MILE_METERS * 100 + "%";
+  if (demoMode) {
+    updateDemoSightings();
+    byId("primary").textContent = "Finish demo mile now";
+    return;
+  }
   if (byId("signal").textContent !== gpsStatus.title) byId("signal").textContent = gpsStatus.title;
   byId("signal-detail").textContent = gpsStatus.detail;
   const direct = byId("open-direct");
@@ -231,6 +289,7 @@ function updateRideView() {
 function renderScores() {
   const readings = byId("readings");
   readings.replaceChildren();
+  const pointsLabel = demoMode ? "demo points" : "trip points";
   const awards = new Map(trip.last?.results.map(r => [r.id, r]) ?? []);
   for (const p of trip.players) {
     const panel = instantiate("readout-template");
@@ -240,10 +299,10 @@ function renderScores() {
     const digits = panel.querySelector(".digits");
     digits.textContent = String(value).padStart(2, "0");
     digits.classList.toggle("long", value > 99);
-    digits.setAttribute("aria-label", value + (scoreScope === "mile" ? " points last mile" : " trip points"));
+    digits.setAttribute("aria-label", value + " " + (scoreScope === "mile" ? "points last mile" : pointsLabel));
     const detail = panel.querySelector(".point-detail");
-    if (!award) detail.textContent = scoreScope === "mile" ? "Joined after this mile" : "trip points";
-    else detail.textContent = scoreScope === "mile" ? "Guessed " + award.guess + " · " + p.points + " trip pts"
+    if (!award) detail.textContent = scoreScope === "mile" ? "Joined after this mile" : pointsLabel;
+    else detail.textContent = scoreScope === "mile" ? "Guessed " + award.guess + " · " + p.points + (demoMode ? " demo pts" : " trip pts")
       : "Guessed " + award.guess + " · +" + award.earned + " last mile";
     readings.append(panel);
   }
@@ -297,10 +356,11 @@ function render() {
   const round = trip.round;
   const phase = !round || peek ? "score" : round.phase;
   const number = trip.completed + 1;
-  byId("title").textContent = { score: "Trip scoreboard", guess: "Make your guesses",
+  byId("title").textContent = { score: demoMode ? "Demo scoreboard" : "Trip scoreboard", guess: "Make your guesses",
     ride: round ? "Spot " + topics[round.topic][1] + "!" : "", count: "Mile complete!" }[phase];
-  byId("mile-label").textContent = phase === "score" ? (trip.completed ? "After mile " + trip.completed : "Ready for mile 1")
-    : "Mile " + number + (phase === "ride" ? " · GPS round" : "");
+  const mileLabel = phase === "score" ? (trip.completed ? "After mile " + trip.completed : "Ready for mile 1")
+    : "Mile " + number + (phase === "ride" && !demoMode ? " · GPS round" : "");
+  byId("mile-label").textContent = (demoMode ? "Demo · " : "") + mileLabel;
   const sub = byId("subtitle");
   sub.hidden = !(phase === "score" && trip.last);
   if (!sub.hidden) {
@@ -308,33 +368,38 @@ function render() {
     sub.textContent = actual + " " + topics[topic][actual === 1 ? 0 : 1] + " spotted";
   }
   const menu = byId("menu");
-  menu.hidden = peek && !!round;
+  menu.hidden = demoMode || (peek && !!round);
   menu.textContent = round ? "Trip score" : "Players";
   byId("backglass").hidden = !["score","ride"].includes(phase);
   byId("readings").hidden = phase !== "score";
   byId("odometer").hidden = phase !== "ride";
+  byId("demo-sightings").hidden = !demoMode || (phase !== "ride" && phase !== "count");
   byId("score-switch").hidden = true;
   for (const section of ["guess","ride","count"]) byId(section + "-panel").hidden = phase !== section;
   byId("first-tip").hidden = phase !== "score" || trip.completed !== 0 || peek;
   byId("rules").hidden = phase === "ride" || phase === "count";
   byId("tie-rule").hidden = phase !== "guess";
-  byId("minor-actions").hidden = !round || peek;
+  byId("minor-actions").hidden = demoMode || !round || peek;
+  byId("demo-entry").hidden = demoMode || watching || phase === "count";
   byId("retry").hidden = true;
   byId("storage-note").hidden = storageAvailable;
   const primary = byId("primary");
   if (phase === "score") {
     renderScores();
-    primary.textContent = peek ? "Back to mile " + number : trip.completed ? "Play next mile" : "Play first mile";
+    if (peek) primary.textContent = "Back to mile " + number;
+    else if (demoMode) primary.textContent = "Play another demo mile";
+    else primary.textContent = trip.completed ? "Play next mile" : "Play first mile";
   } else if (phase === "guess") {
     byId("topic").value = round.topic;
     byId("chime").checked = trip.chime;
     byId("chime").parentElement.hidden = !(window.AudioContext || window.webkitAudioContext);
     guessRows();
-    primary.textContent = "Start GPS mile";
+    primary.textContent = demoMode ? "Start demo mile" : "Start GPS mile";
   } else if (phase === "ride") {
     byId("ride-guesses").textContent = guessesText();
     updateRideView();
   } else {
+    if (demoMode) updateDemoSightings();
     const label = titleCase(topics[round.topic][1]) + " spotted";
     byId("final-row").replaceChildren(stepper("actual", label, round.actual, "final count", n => {
       if (trip.round?.phase === "count") patchRound({ actual: n }, false);
@@ -345,6 +410,20 @@ function render() {
 }
 
 for (const [i, topic] of topics.entries()) byId("topic").add(new Option(titleCase(topic[1]), i));
+if (demoMode) {
+  byId("exit-demo").hidden = false;
+  byId("guess-help").textContent = "Use the sample guesses or make your own. The demo drives a mile in " + demoSeconds + " seconds.";
+  byId("ride-panel").setAttribute("aria-label", "Demo guesses");
+  byId("signal").hidden = true;
+  byId("signal-detail").hidden = true;
+  byId("storage-note").textContent = "This browser can keep your demo only while this page is open.";
+  document.querySelector('[data-scope="trip"]').textContent = "Demo points";
+}
+byId("demo-entry").addEventListener("click", event => {
+  // Leave a memory-only trip open if the browser has blocked persistent storage.
+  if (!storageAvailable) event.currentTarget.target = "_blank";
+  try { sessionStorage.removeItem(demoKey); } catch { /* The demo can also run in memory. */ }
+});
 byId("chime").addEventListener("change", event => {
   if (trip.round?.phase === "guess") commit({ ...trip, chime: event.target.checked }, false);
 });
@@ -361,17 +440,25 @@ byId("primary").addEventListener("click", () => {
   if (peek) { peek = false; render(); focusHeading(); return; }
   if (!trip.round) {
     scoreScope = "trip";
-    if (commit(beginRound(trip))) focusHeading();
+    if (commit(demoMode ? beginDemoRound(trip) : beginRound(trip))) focusHeading();
   } else if (trip.round.phase === "guess") {
-    if ([...byId("guess-rows").querySelectorAll("input")].every(input => input.reportValidity())) startGPS();
+    if (![...byId("guess-rows").querySelectorAll("input")].every(input => input.reportValidity())) return;
+    if (demoMode) {
+      if (patchRound({ phase: "ride" })) {
+        armChime();
+        focusHeading();
+        runDemoClock();
+      }
+    } else startGPS();
   } else if (trip.round.phase === "ride") {
-    if (watching) pauseGPS("GPS paused", "Resume to keep measuring from here. Distance traveled while paused is excluded.");
+    if (demoMode) completeMile();
+    else if (watching) pauseGPS("GPS paused", "Resume to keep measuring from here. Distance traveled while paused is excluded.");
     else startGPS();
   } else if (byId("actual").reportValidity()) {
     scoreScope = "trip";
     if (commit(finishRound(trip))) {
       focusHeading();
-      announce(trip.players.map(p => p.name + " has " + p.points + " trip points.").join(" "));
+      announce(trip.players.map(p => p.name + " has " + p.points + (demoMode ? " demo points." : " trip points.")).join(" "));
     }
   }
 });
@@ -481,3 +568,4 @@ byId("new-trip").addEventListener("click", () => {
 });
 
 render();
+runDemoClock();

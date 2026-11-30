@@ -1,9 +1,9 @@
 import { MILE_METERS } from "./gps.mjs";
 
 export const topics = [
-  ["red car", "red cars"], ["yellow sign", "yellow signs"], ["pickup truck", "pickup trucks"],
-  ["blue car", "blue cars"], ["mailbox", "mailboxes"], ["bus", "buses"],
-  ["flag", "flags"], ["cow", "cows"], ["bridge", "bridges"]
+  ["red car", "red cars", "🚗"], ["yellow sign", "yellow signs", "⚠️"], ["pickup truck", "pickup trucks", "🛻"],
+  ["blue car", "blue cars", "🚙"], ["mailbox", "mailboxes", "📫"], ["bus", "buses", "🚌"],
+  ["flag", "flags", "🚩"], ["cow", "cows", "🐄"], ["bridge", "bridges", "🌉"]
 ];
 export const titleCase = text => text[0].toUpperCase() + text.slice(1);
 export const validCount = n => Number.isSafeInteger(n) && n >= 0 && n <= 999;
@@ -25,6 +25,18 @@ export function beginRound(trip) {
   const topic = trip.last ? (trip.last.topic + 1) % topics.length : 0;
   return { ...trip, round: { id: makeId(), phase: "guess", topic, meters: 0, owner: null, actual: 0,
     guesses: Object.fromEntries(trip.players.map(p => [p.id, 0])) } };
+}
+
+export function beginDemoRound(trip = newTrip([{ id: "maya", name: "Maya" }, { id: "leo", name: "Leo" }])) {
+  if (trip.round) return trip;
+  const next = beginRound(trip);
+  const guesses = Object.fromEntries(trip.players.map((p, i) => [p.id, i % 2 === 0 ? 4 : 2]));
+  return { ...next, round: { ...next.round, guesses } };
+}
+
+const demoStops = [.15, .38, .62, .85];
+export function demoSightings(meters) {
+  return demoStops.filter(miles => meters >= miles * MILE_METERS).length;
 }
 
 export function finishRound(trip) {

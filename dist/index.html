@@ -18,6 +18,7 @@
     <header class="masthead">
       <span class="brand"><span class="steel-ball brand-ball" aria-hidden="true"></span>One-Mile Challenge</span>
       <button id="menu" class="secondary" type="button">Players</button>
+      <a id="exit-demo" class="secondary" href="./" hidden>Exit demo</a>
     </header>
     <main>
       <div class="intro">
@@ -43,13 +44,17 @@
         <button type="button" data-scope="trip" aria-pressed="true">Trip points</button>
         <button type="button" data-scope="mile" aria-pressed="false">Last mile</button>
       </div>
+      <div class="demo-sightings" id="demo-sightings" hidden>
+        <div><p class="meter-label">Demo sightings</p><strong id="demo-tally" role="status"></strong></div>
+        <span class="demo-objects" id="demo-objects" aria-hidden="true"></span>
+      </div>
 
       <section id="guess-panel" class="panel" aria-label="Round guesses" hidden>
         <label for="topic" class="field-label">What to spot</label>
         <div class="select-wrap"><select id="topic"></select></div>
         <fieldset><legend>Player guesses</legend><div id="guess-rows"></div></fieldset>
         <label class="sound-option"><input type="checkbox" id="chime" checked> Chime at the finish</label>
-        <p class="help">Allow location when prompted. The mile starts at the first accurate GPS reading.</p>
+        <p class="help" id="guess-help">Allow location when prompted. The mile starts at the first accurate GPS reading.</p>
       </section>
       <section id="ride-panel" class="panel" aria-label="GPS tracking" hidden>
         <p class="signal" id="signal" role="status" aria-live="polite"></p>
@@ -66,6 +71,7 @@
         <p id="first-tip" class="how-to">Guess how many red cars you’ll spot in one mile. Count together, then enter the total.</p>
         <p id="rules" class="rules">Exact guess <strong>+2</strong> <span aria-hidden="true">·</span> Closest guess <strong>+1</strong><span id="tie-rule" hidden> · Tied winners each score.</span></p>
         <button id="primary" class="primary" type="button">Play first mile</button>
+        <a id="demo-entry" class="secondary" href="?mode=demo" rel="noopener" hidden>Try a demo round</a>
         <div class="minor-actions" id="minor-actions" hidden>
           <button id="retry" class="quiet-button" type="button" hidden>Retry GPS</button>
           <button id="discard" class="quiet-button" type="button">Cancel mile</button>
