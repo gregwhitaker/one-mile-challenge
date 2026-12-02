@@ -514,7 +514,7 @@ function render() {
     primary.textContent = demoMode ? "New demo" : "New trip";
   } else if (phase === "score") {
     renderScores();
-    if (peek) primary.textContent = "Back to mile " + number;
+    if (peek) primary.textContent = "Back to Game";
     else primary.textContent = trip.completed ? "Next mile" : "Play first mile";
   } else if (phase === "guess") {
     byId("chime").checked = trip.chime;
