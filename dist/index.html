@@ -3,156 +3,164 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#142347">
+  <meta name="theme-color" content="#fbf8f4">
   <meta name="description" content="Guess how many roadside sights you’ll spot in the next mile and keep score for everyone on the trip.">
   <title>One-Mile Challenge</title>
   <link rel="canonical" href="https://gregwhitaker.github.io/one-mile-challenge/">
   <link rel="icon" href="data:,">
-  <link rel="preload" href="./fonts/bitcount.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=mobile-fill-1">
-  <script type="module" src="./app.mjs"></script>
+  <link rel="stylesheet" href="./styles.css?v=navy-mile-2">
+  <script type="module" src="./app.mjs?v=navy-mile-2"></script>
 </head>
-<body>
-  <div class="cabinet">
-    <header class="masthead">
-      <span class="brand">One-Mile Challenge</span>
-      <button id="setup-back" class="secondary" type="button" hidden><span aria-hidden="true">←</span> Back</button>
-      <button id="menu" class="secondary" type="button" hidden>Players</button>
-      <a id="exit-demo" class="secondary" href="./" hidden>Exit demo</a>
-    </header>
-    <main id="start-view" aria-labelledby="start-title">
-      <div class="trim setup-marquee start-marquee">
-        <div class="glass">
-          <div class="lamps" aria-hidden="true"></div>
-          <p class="eyebrow">Make the journey a game</p>
-          <h1 id="start-title" tabindex="-1">One-Mile<br>Challenge</h1>
-          <div class="start-mile" aria-hidden="true"><span class="digits">1.00</span><span>mile. Anyone’s game.</span></div>
-          <p>Guess what you’ll spot.<br>See who gets closest.</p>
-        </div>
-      </div>
-      <ol class="how-to-play" aria-label="How to play">
-        <li><span aria-hidden="true">01</span><strong>Guess</strong><small>Pick your count</small></li>
-        <li><span aria-hidden="true">02</span><strong>Spot</strong><small>Watch for sights</small></li>
-        <li><span aria-hidden="true">03</span><strong>Score</strong><small>Closest wins</small></li>
-      </ol>
-      <div id="saved-trip" class="saved-trip" hidden>
-        <p class="eyebrow" id="saved-trip-label">Your trip is saved</p>
-        <p id="saved-trip-summary"></p>
-      </div>
-      <div class="start-actions">
-        <button id="continue-trip" class="primary" type="button" hidden>Continue trip</button>
-        <button id="start-trip" class="primary" type="button">Start a trip <span aria-hidden="true">→</span></button>
-        <a class="demo-link" href="./?mode=demo">Try a demo</a>
-      </div>
-    </main>
-    <main id="setup-view" aria-labelledby="setup-title" hidden>
-      <div class="trim setup-marquee">
-        <div class="glass">
-          <div class="lamps" aria-hidden="true"></div>
-          <h1 id="setup-title" tabindex="-1">Add your players</h1>
-          <p>Who’s along for the ride?<br>Add at least two names to get started.</p>
-        </div>
-      </div>
-      <form id="setup-form">
-        <fieldset class="setup-players">
-          <legend>Players <span>2 or more</span></legend>
-          <div id="setup-fields"></div>
-          <button id="setup-add" class="secondary add-player" type="button"><span aria-hidden="true">+</span> Add another player</button>
-        </fieldset>
-        <p id="setup-status" class="help" role="status">Enter a name for each player.</p>
-        <button id="setup-start" class="primary" type="submit" aria-describedby="setup-status" disabled>Start game <span aria-hidden="true">→</span></button>
-      </form>
-    </main>
-    <main id="game-view" aria-labelledby="title" hidden>
-      <div class="intro">
-        <p class="eyebrow" id="mile-label">Ready for mile 1</p>
-        <h1 id="title" tabindex="-1">Trip scoreboard</h1>
-        <p id="subtitle" class="subtle" hidden></p>
-      </div>
-
-      <section class="trim" id="backglass" aria-label="Trip display">
-        <div class="glass">
-          <div class="lamps" aria-hidden="true"></div>
-          <div id="readings" class="readings" role="list" aria-label="Players’ scores"></div>
-          <div id="winner-display" hidden>
-            <p id="winner-label" class="eyebrow"></p>
-            <h2 id="winner-names"></h2>
-            <p id="winner-total"></p>
-          </div>
-          <div id="odometer" class="odometer" hidden>
-            <p class="meter-label">Distance traveled</p>
-            <div class="meter-number"><strong class="digits" id="distance">0.00</strong><span>mi</span></div>
-            <div class="meter-track" id="progress" role="progressbar" aria-label="Mile traveled" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
-            <div class="meter-scale"><span>Start</span><span>1 mile</span></div>
-          </div>
-        </div>
-      </section>
-      <table id="standings" aria-label="Final standings by total points" hidden>
-        <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Points</th></tr></thead>
-        <tbody id="standing-rows"></tbody>
-      </table>
-      <section class="spot-counter" id="spot-counter" aria-label="Sighting counter" hidden>
-        <div class="spot-readout">
-          <label for="spot-count">Your count</label>
-          <output id="spot-count" aria-live="polite" aria-atomic="true">0</output>
-          <button id="spot-undo" class="quiet-button" type="button" aria-label="Undo last sighting" disabled>Undo</button>
-        </div>
-        <button id="spot-add" class="primary spot-button" type="button" disabled>
-          <span class="spot-increment">+1</span> <span id="spot-topic"></span>
+<body data-screen="start">
+  <header class="masthead">
+    <nav aria-label="Game navigation">
+      <a class="brand" id="home" href="./" aria-label="One-Mile Challenge home">
+        <span class="route-shield" aria-hidden="true">1</span>
+        <span>One-Mile Challenge</span>
+      </a>
+      <div class="nav-actions">
+        <button id="setup-back" class="nav-link" type="button" hidden>Back</button>
+        <button id="menu" class="nav-link" type="button" hidden>Players</button>
+        <a id="exit-demo" class="nav-link" href="./" hidden>Exit demo</a>
+        <button class="help-button" type="button" aria-label="How to play" aria-haspopup="dialog" aria-controls="help-dialog">
+          <span class="help-icon" aria-hidden="true">?</span>
         </button>
-      </section>
-      <div id="score-switch" role="group" aria-label="Score display" hidden>
-        <button type="button" data-scope="trip" aria-pressed="true">Trip points</button>
-        <button type="button" data-scope="mile" aria-pressed="false">Last mile</button>
       </div>
-      <div class="demo-sightings" id="demo-sightings" hidden>
-        <div><p class="meter-label">On the demo road</p><strong id="demo-tally" role="status"></strong></div>
-        <span class="demo-objects" id="demo-objects" aria-hidden="true"></span>
+    </nav>
+  </header>
+
+  <main id="start-view" class="home-grid" aria-labelledby="start-title">
+    <div class="postcard">
+      <picture>
+        <source media="(max-width: 600px)" srcset="./art/desert-mile-navy-small.webp 640w, ./art/desert-mile-navy.webp 1020w" sizes="100vw">
+        <img src="./art/desert-mile-navy.webp" width="1020" height="680" alt="An orange station wagon follows a winding road through desert mesas." fetchpriority="high">
+      </picture>
+      <button id="show-help" class="help-button" type="button" aria-haspopup="dialog" aria-controls="help-dialog">
+        <span class="help-icon" aria-hidden="true">?</span> How to play
+      </button>
+    </div>
+    <div class="start-heading">
+      <h1 id="start-title" tabindex="-1">One-Mile <span>Challenge</span></h1>
+      <p>Guess how many roadside sights you’ll spot in the next mile.</p>
+    </div>
+    <div class="start-actions">
+      <p id="saved-trip-summary" class="saved-summary" hidden></p>
+      <button id="continue-trip" class="primary play-button" type="button" hidden>Continue trip</button>
+      <button id="start-trip" class="primary play-button" type="button">Start trip</button>
+      <button id="choose-players" class="text-button" type="button"><span class="people-icon" aria-hidden="true"></span><span id="roster-size">2 players</span></button>
+      <a class="text-button demo-link" href="./?mode=demo"><span class="demo-icon" aria-hidden="true"></span>Try demo</a>
+    </div>
+  </main>
+
+  <main id="setup-view" class="game-page" aria-labelledby="setup-title" hidden>
+    <h1 id="setup-title" class="page-title" tabindex="-1">Trip players</h1>
+    <form id="setup-form">
+      <fieldset class="roster-list">
+        <legend class="sr-only">Player names</legend>
+        <div id="setup-fields"></div>
+      </fieldset>
+      <p id="setup-status" class="help" role="status"></p>
+      <button id="setup-add" class="add-player" type="button"><span aria-hidden="true">+</span> Add player</button>
+      <button id="setup-start" class="primary play-button" type="submit" aria-describedby="setup-status">Start trip</button>
+    </form>
+  </main>
+
+  <main id="game-view" class="game-page" aria-labelledby="title" hidden>
+    <div class="trip-head">
+      <div class="heading-line">
+        <p class="eyebrow" id="mile-label"></p>
+        <h1 id="title" class="page-title" tabindex="-1" aria-describedby="mile-label"></h1>
+        <p id="subtitle" hidden></p>
+        <span id="target-icon" aria-hidden="true" hidden></span>
       </div>
-
-      <section id="guess-panel" class="panel" aria-label="Round guesses" hidden>
-        <div class="round-target">
-          <span id="target-icon" aria-hidden="true"></span>
-          <div><p class="meter-label">Look for</p><h2 id="target-name"></h2></div>
-        </div>
-        <fieldset aria-describedby="target-name"><legend>Player guesses</legend><div id="guess-rows"></div></fieldset>
-        <label class="sound-option"><input type="checkbox" id="chime" checked> Chime at the finish</label>
-        <p class="help" id="guess-help">The round ends automatically after one mile.</p>
-      </section>
-      <section id="ride-panel" class="panel" aria-label="Mile progress" hidden>
-        <p class="signal" id="signal" role="status" aria-live="polite"></p>
-        <p class="help" id="signal-detail"></p>
-        <a id="open-direct" class="direct-link" target="_blank" rel="noopener" hidden>Open game in a browser tab</a>
-        <p class="guesses-note" id="ride-guesses"></p>
-      </section>
-      <section id="count-panel" class="panel" aria-label="Round tally" hidden>
-        <div id="final-row"></div>
-        <p class="guesses-note" id="final-guesses"></p>
-      </section>
-
-      <div class="controls">
-        <p id="rules" class="rules">Exact guess <strong>+2</strong> <span aria-hidden="true">·</span> Closest guess <strong>+1</strong><span id="tie-rule" hidden> · Tied winners each score.</span></p>
-        <button id="primary" class="primary" type="button">Play first mile</button>
-        <button id="end-trip" class="secondary" type="button" hidden>End trip</button>
-        <div class="minor-actions" id="minor-actions" hidden>
-          <button id="retry" class="quiet-button" type="button" hidden>Try again</button>
-          <button id="discard" class="quiet-button" type="button">Cancel mile</button>
-        </div>
+      <div id="odometer" hidden>
+        <div class="meter-line"><span>Distance</span><span><strong id="distance">0.00</strong> / 1 mi</span></div>
+        <div class="meter-track" id="progress" role="progressbar" aria-label="Mile traveled" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
       </div>
-    </main>
-    <p id="storage-note" class="help" hidden>This browser can keep the trip only while this page is open.</p>
-    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="announcement"></div>
-    <noscript>Turn on JavaScript to play the One-Mile Challenge.</noscript>
-  </div>
+    </div>
 
+    <section id="guess-panel" class="panel" aria-labelledby="guesses-label" hidden>
+      <div class="field-heading">
+        <h2 id="guesses-label">Player guesses</h2>
+        <button id="edit-guesses-roster" class="text-button" type="button" aria-haspopup="dialog">Edit players</button>
+      </div>
+      <div id="guess-rows"></div>
+      <label class="sound-option"><input type="checkbox" id="chime" checked> Finish chime</label>
+      <p class="help" id="guess-help" hidden></p>
+    </section>
+
+    <div id="ride-panel" class="signal-panel" hidden>
+      <p class="signal" id="signal" role="status"></p>
+      <p class="help" id="signal-detail"></p>
+      <a id="open-direct" class="direct-link" target="_blank" rel="noopener" hidden>Open in browser</a>
+    </div>
+    <div class="demo-sightings" id="demo-sightings" hidden>
+      <div><span>On the demo road</span><strong id="demo-tally" role="status"></strong></div>
+      <span id="demo-objects" aria-hidden="true"></span>
+    </div>
+    <section class="spot-counter" id="spot-counter" aria-label="Sighting counter" hidden>
+      <div class="spot-readout">
+        <div><label for="spot-count">Sightings</label><output id="spot-count" aria-live="polite" aria-atomic="true">0</output></div>
+        <button id="spot-undo" class="text-button" type="button" aria-label="Undo last sighting" disabled>Undo</button>
+      </div>
+      <button id="spot-add" class="primary spot-button" type="button" disabled>+1 sighting</button>
+    </section>
+    <section id="count-panel" class="panel" aria-label="Round tally" hidden>
+      <div id="final-row"></div>
+    </section>
+
+    <div id="score-switch" role="group" aria-label="Score display" hidden>
+      <button type="button" data-scope="trip" aria-pressed="true">Trip points</button>
+      <button type="button" data-scope="mile" aria-pressed="false">Last mile</button>
+    </div>
+    <div id="readings" role="list" aria-label="Players’ scores" hidden></div>
+    <section id="winner-display" aria-labelledby="winner-label" hidden>
+      <div>
+        <p id="winner-label" class="eyebrow"></p>
+        <h2 id="winner-names"></h2>
+        <p id="winner-total"></p>
+      </div>
+      <span class="finish-flag" aria-hidden="true"></span>
+    </section>
+    <table id="standings" aria-label="Final standings by total points" hidden>
+      <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Points</th></tr></thead>
+      <tbody id="standing-rows"></tbody>
+    </table>
+    <div class="controls">
+      <button id="primary" class="primary" type="button"></button>
+      <button id="end-trip" class="text-button" type="button" hidden>End trip</button>
+      <div class="minor-actions" id="minor-actions" hidden>
+        <button id="retry" class="text-button" type="button" hidden>Retry location</button>
+        <button id="discard" class="text-button" type="button">Cancel mile</button>
+      </div>
+    </div>
+    <details id="round-guesses" hidden>
+      <summary>Player guesses</summary>
+      <dl id="guess-recap"></dl>
+    </details>
+  </main>
+  <p id="storage-note" class="storage-note" hidden>This trip lasts only while this page is open.</p>
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" id="announcement"></div>
+  <noscript>Turn on JavaScript to play One-Mile Challenge.</noscript>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title" tabindex="-1" autofocus>How to play</h2>
+    <ol class="how-to">
+      <li><strong>Guess</strong><p>Each passenger guesses how many of the target they’ll spot in one mile.</p></li>
+      <li><strong>Spot</strong><p>Start the mile. Tap +1 for each sighting until the mile ends.</p></li>
+      <li><strong>Score</strong><p>Exact guesses earn 2 points. Otherwise, the closest earns 1. Tied winners each score.</p></li>
+    </ol>
+    <form method="dialog"><button class="primary" type="submit">Got it</button></form>
+  </dialog>
   <dialog id="players-dialog" aria-labelledby="players-title">
     <form id="players-form">
-      <h2 id="players-title">Your players</h2>
-      <div id="player-fields"></div>
-      <button id="add-player" class="secondary" type="button">Add player</button>
+      <h2 id="players-title">Trip players</h2>
+      <div id="player-fields" class="roster-list"></div>
+      <button id="add-player" class="add-player" type="button"><span aria-hidden="true">+</span> Add player</button>
       <div class="dialog-footer"><button id="close-players" class="secondary" type="button">Cancel</button><button class="primary" type="submit">Save players</button></div>
-      <button id="new-trip" class="quiet-button" type="button" hidden>Start a new trip</button>
+      <button id="new-trip" class="text-button" type="button" hidden>New trip</button>
     </form>
   </dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
@@ -161,14 +169,18 @@
   </dialog>
 
   <template id="readout-template">
-    <div class="reading" role="listitem"><span class="player-name"></span><strong class="digits"></strong><span class="point-detail"></span></div>
+    <div class="reading" role="listitem">
+      <span class="player-mark" aria-hidden="true"></span>
+      <div><span class="player-name"></span><span class="point-detail"></span></div>
+      <strong class="score-number"></strong>
+    </div>
   </template>
   <template id="player-template">
     <div class="roster-row">
-      <label></label>
+      <label><span class="sr-only">Player </span><span class="player-order"></span></label>
       <div class="roster-inputs">
-        <input class="name-input" type="text" placeholder="Name or nickname" maxlength="24" autocomplete="off" required>
-        <button class="secondary" type="button">Remove</button>
+        <input class="name-input" type="text" placeholder="Name" maxlength="24" autocomplete="off" enterkeyhint="next" required>
+        <button class="remove-player" type="button">×</button>
       </div>
     </div>
   </template>

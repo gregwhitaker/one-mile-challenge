@@ -79,6 +79,16 @@ export function newTrip(players, chime = true) {
   };
 }
 
+export function updatePlayers(trip, roster) {
+  const round = trip.round;
+  if (roster.length < 2 || trip.ended || (round && round.phase !== "guess")) return trip;
+  const points = new Map(trip.players.map(p => [p.id, p.points]));
+  const players = roster.map(({ id, name }) => ({ id, name, points: points.get(id) ?? 0 }));
+  if (!round) return { ...trip, players };
+  const guesses = Object.fromEntries(players.map(p => [p.id, round.guesses[p.id] ?? 0]));
+  return { ...trip, players, round: { ...round, guesses } };
+}
+
 export function beginRound(trip) {
   if (trip.ended || trip.round) return trip;
   const history = trip.drawnTopics ?? (trip.last ? [trip.last.topic] : []);

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MileMeter, MILE_METERS, segmentMeters } from "../dist/gps.mjs";
-import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, newTrip, readTrip, topics } from "../dist/game.mjs";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, newTrip, readTrip, topics, updatePlayers } from "../dist/game.mjs";
 
 const base = 1_800_000_000_000;
 const degreesPerMeter = 180 / (Math.PI * 6371008.8);
@@ -93,6 +93,21 @@ function ready(trip, guesses, actual) {
   Object.assign(t.round, { phase: "count", actual, meters: MILE_METERS });
   return t;
 }
+
+test("editing players on the guess screen keeps their guesses and earned points by ID", () => {
+  const original = ["Sam", "Rowan", "Maya"].map(name => ({ id: name, name }));
+  const scored = finishRound(ready(newTrip(original), [2, 3, 2], 2));
+  const next = beginRound(scored);
+  next.round.guesses = { Sam: 5, Rowan: 7, Maya: 3 };
+  const roster = [original[2], { id: "new", name: "Riley" }, { id: "Sam", name: "Sammy" }];
+  const edited = updatePlayers(next, roster);
+  assert.deepEqual(edited.players.map(p => [p.name, p.points]), [["Maya", 2], ["Riley", 0], ["Sammy", 2]]);
+  assert.deepEqual(edited.round, { ...next.round, guesses: { Maya: 3, new: 0, Sam: 5 } });
+  assert.deepEqual(readTrip(JSON.stringify(edited)), edited);
+  assert.deepEqual(updatePlayers(scored, roster).players, edited.players);
+  const riding = { ...next, round: { ...next.round, phase: "ride" } };
+  assert.equal(updatePlayers(riding, roster), riding);
+});
 
 test("the random draw can reach either end of the catalog and avoids a repeat across cycles", t => {
   const random = t.mock.method(Math, "random", () => 0);
