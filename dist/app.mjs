@@ -497,7 +497,7 @@ function render() {
   primary.classList.toggle("primary", !riding);
   if (phase === "final") {
     renderFinalStandings();
-    primary.textContent = "Restart";
+    primary.textContent = "New game";
   } else if (phase === "score") {
     renderScores();
     if (peek) primary.textContent = "Back to Game";
