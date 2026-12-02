@@ -2,7 +2,7 @@
 
 A mobile guessing game for road-trip passengers. Tap **New game**, enter at least two names, then tap **Start** to see the first target. **Add** makes room for another passenger. Backing out of setup keeps your draft for this visit. **Players** lets you edit the roster while making guesses, and **Help** opens the rules.
 
-Each mile reveals a random roadside target before everyone guesses. A trip uses all 60 targets before repeating one. Enter the guesses, tap **Start**, and allow location if prompted. During the mile, tap **+1** each time the group spots the target. **Undo** takes one off. At the finish, review the count and tap **Score**. An exact guess earns two points and the closest guess earns one. Tied winners each get the award.
+Each mile reveals a random roadside target before everyone guesses. A trip uses all 60 targets before repeating one. Enter the guesses, tap **Start**, and allow location if prompted. During the mile, each tap on **+1** adds a target icon to your tally. **Undo** removes the last sighting. At the finish, review the count and tap **Score**. An exact guess earns two points and the closest guess earns one. Tied winners each get the award.
 
 Open **Help** and choose **Demo** for an eight-second simulated drive, or append `?mode=demo` to the game URL. The demo supplies two sample players, Maya and Leo, with editable guesses. Tap the clicker for each sighting or watch to use the sample count. Select **Score** to see the scoreboard. Demo scores stay in the tab’s session storage. **Exit** returns to the real trip.
 

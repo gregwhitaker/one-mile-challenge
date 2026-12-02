@@ -223,8 +223,9 @@ function startGPS() {
     if (result === "weak" || result === "reacquiring") {
       status("Weak GPS signal", "Keep the game open while GPS reconnects.", true);
     } else {
+      if (gpsStatus && !peek) announce("GPS ready.");
       gpsReady = true;
-      status("GPS active", "Keep the game open.");
+      gpsStatus = null;
     }
     if (meter.meters !== trip.round.meters && !patchRound({ meters: meter.meters }, false)) return;
     if (!peek) updateRideView();
@@ -270,31 +271,30 @@ window.addEventListener("pageshow", event => {
   runDemoClock();
 });
 
-function updateDemoSightings() {
-  const count = demoSightings(trip.round.meters);
-  const topic = topics[trip.round.topic];
-  const tally = count + " " + topic[count === 1 ? 0 : 1];
-  if (byId("demo-tally").textContent === tally) return;
-  byId("demo-tally").textContent = tally;
-  byId("demo-objects").textContent = Array(count).fill(topic[2]).join(" ");
-}
-
 function canCountSightings() {
   return trip.round?.phase === "ride" && !peek &&
     (demoMode || (watching && gpsReady && trip.round.owner === tabId));
 }
 
 function updateCounter() {
-  const count = trip.round.actual;
-  const output = byId("spot-count");
-  if (output.value !== String(count)) output.value = String(count);
+  const { actual, meters, topic } = trip.round;
+  const seen = demoMode ? demoSightings(meters) : actual;
+  const [singular, plural, icon] = topics[topic];
+  const name = seen === 1 ? singular : plural;
+  if (byId("sighting-tally").textContent !== seen + " " + name) {
+    byId("sighting-total").textContent = seen;
+    byId("sighting-name").textContent = name;
+    byId("sighting-objects").textContent = Array(seen).fill(icon).join(" ");
+    byId("sighting-icons").scrollLeft = 0;
+  }
+  if (demoMode) {
+    const output = byId("spot-count");
+    if (output.value !== String(actual)) output.value = String(actual);
+  }
   const enabled = canCountSightings();
-  const add = byId("spot-add");
-  const undo = byId("spot-undo");
-  byId("spot-counter").hidden = !enabled && count === 0;
-  add.hidden = undo.hidden = !enabled;
-  add.disabled = !enabled || !validCount(count + 1);
-  undo.disabled = !enabled || count === 0;
+  byId("spot-actions").hidden = !enabled;
+  byId("spot-add").disabled = !enabled || !validCount(actual + 1);
+  byId("spot-undo").disabled = !enabled || actual === 0;
 }
 
 function tapCounter(change) {
@@ -312,18 +312,19 @@ function updateRideView() {
   progress.setAttribute("aria-valuenow", hundredths);
   progress.firstElementChild.style.width = distance / MILE_METERS * 100 + "%";
   if (demoMode) {
-    updateDemoSightings();
     byId("primary").textContent = "Finish";
     return;
   }
-  if (byId("signal").textContent !== gpsStatus.title) byId("signal").textContent = gpsStatus.title;
-  byId("signal-detail").textContent = gpsStatus.detail;
-  byId("ride-panel").classList.toggle("tracking", watching && gpsReady && !gpsStatus.retry);
-  const direct = byId("open-direct");
-  direct.hidden = watching || !gpsStatus.retry || window.top === window || location.protocol !== "https:";
-  if (!direct.hidden) direct.href = location.href;
-  byId("retry").hidden = !watching || !gpsStatus.retry;
-  byId("primary").textContent = watching ? "Pause" : gpsStatus.retry ? "Retry" : "Resume";
+  byId("gps-notice").hidden = !gpsStatus;
+  if (gpsStatus) {
+    if (byId("signal").textContent !== gpsStatus.title) byId("signal").textContent = gpsStatus.title;
+    if (byId("signal-detail").textContent !== gpsStatus.detail) byId("signal-detail").textContent = gpsStatus.detail;
+    const direct = byId("open-direct");
+    direct.hidden = watching || !gpsStatus.retry || window.top === window || location.protocol !== "https:";
+    if (!direct.hidden) direct.href = location.href;
+  }
+  byId("retry").hidden = !watching || !gpsStatus?.retry;
+  byId("primary").textContent = watching ? "Pause" : gpsStatus?.retry ? "Retry" : "Resume";
 }
 
 function renderScores() {
@@ -482,10 +483,8 @@ function render() {
   byId("readings").hidden = phase !== "score";
   byId("odometer").hidden = phase !== "ride";
   byId("spot-counter").hidden = phase !== "ride";
-  byId("demo-sightings").hidden = !demoMode || phase !== "ride";
   byId("score-switch").hidden = true;
   byId("guess-panel").hidden = phase !== "guess";
-  byId("ride-panel").hidden = phase !== "ride" || demoMode;
   byId("count-panel").hidden = phase !== "count";
   recap.hidden = phase !== "ride" && phase !== "count";
   if (!recap.hidden) renderGuessRecap();
@@ -519,6 +518,8 @@ function render() {
 
 if (demoMode) {
   byId("exit-demo").hidden = false;
+  byId("demo-road-label").hidden = false;
+  byId("demo-count").hidden = false;
   document.querySelector(".demo-link").hidden = true;
   byId("edit-guesses-roster").hidden = true;
   byId("guess-help").hidden = false;

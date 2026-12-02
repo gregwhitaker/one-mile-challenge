@@ -10,8 +10,8 @@
   <link rel="icon" href="data:,">
   <link rel="preload" href="./fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=navy-mile-5">
-  <script type="module" src="./app.mjs?v=navy-mile-9"></script>
+  <link rel="stylesheet" href="./styles.css?v=navy-mile-6">
+  <script type="module" src="./app.mjs?v=navy-mile-10"></script>
 </head>
 <body data-screen="start">
   <header class="masthead">
@@ -75,6 +75,10 @@
       <div id="odometer" hidden>
         <div class="meter-line"><span>Distance</span><span><strong id="distance">0.00</strong> / 1 mi</span></div>
         <div class="meter-track" id="progress" role="progressbar" aria-label="Mile traveled" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+        <div id="gps-notice" hidden>
+          <p role="status" aria-atomic="true"><strong id="signal"></strong> <span id="signal-detail"></span></p>
+          <a id="open-direct" class="direct-link" target="_blank" rel="noopener" hidden>Open browser</a>
+        </div>
       </div>
     </div>
 
@@ -88,21 +92,19 @@
       <p class="help" id="guess-help" hidden></p>
     </section>
 
-    <div id="ride-panel" class="signal-panel" hidden>
-      <p class="signal" id="signal" role="status"></p>
-      <p class="help" id="signal-detail"></p>
-      <a id="open-direct" class="direct-link" target="_blank" rel="noopener" hidden>Open browser</a>
-    </div>
-    <div class="demo-sightings" id="demo-sightings" hidden>
-      <div><span>On the demo road</span><strong id="demo-tally" role="status"></strong></div>
-      <span id="demo-objects" aria-hidden="true"></span>
-    </div>
     <section class="spot-counter" id="spot-counter" aria-label="Sighting counter" hidden>
-      <div class="spot-readout">
-        <div><label for="spot-count">Sightings</label><output id="spot-count" aria-live="polite" aria-atomic="true">0</output></div>
+      <div class="sighting-card">
+        <div>
+          <span id="demo-road-label" hidden>On the demo road</span>
+          <strong id="sighting-tally" role="status" aria-atomic="true"><span id="sighting-total"></span> <span id="sighting-name"></span></strong>
+        </div>
+        <span id="sighting-icons" aria-hidden="true" tabindex="-1"><span id="sighting-objects"></span></span>
+      </div>
+      <div class="spot-actions" id="spot-actions" hidden>
+        <div id="demo-count" hidden><label for="spot-count">Sightings</label><output id="spot-count" aria-live="polite" aria-atomic="true">0</output></div>
+        <button id="spot-add" class="primary spot-button" type="button" aria-label="+1 sighting" disabled>+1</button>
         <button id="spot-undo" class="text-button" type="button" aria-label="Undo last sighting" disabled>Undo</button>
       </div>
-      <button id="spot-add" class="primary spot-button" type="button" aria-label="+1 sighting" disabled>+1</button>
     </section>
     <section id="count-panel" class="panel" aria-label="Round tally" hidden>
       <div id="final-row"></div>

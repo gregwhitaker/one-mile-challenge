@@ -20,7 +20,7 @@ Score each facet independently. The target is **9/10 or higher on every row**.
 
 ## Results from this pass
 
-The browser review covered 167 screen and viewport observations in each of Chromium and WebKit. Phone sizes were 320 × 568, 360 × 640, 390 × 844, 430 × 932, 568 × 320, and 844 × 390 CSS pixels. Tablet and desktop checks used 768 × 1024 and 1280 × 800.
+The browser review covered 172 screen and viewport observations in each of Chromium and WebKit. Phone sizes were 320 × 568, 360 × 640, 390 × 844, 430 × 932, 568 × 320, and 844 × 390 CSS pixels. Tablet and desktop checks used 768 × 1024 and 1280 × 800.
 
 - The postcard, controls, score displays, and dialogs were reviewed together after the palette change. Primary button text has a 7.24:1 contrast ratio on cobalt. Card text measures 13.51:1 on navy.
 - The first review caught the launch button below the fold in landscape. The final layout kept start, count, score, replay, and GPS recovery actions in view with two players.
@@ -28,11 +28,12 @@ The browser review covered 167 screen and viewport observations in each of Chrom
 - A touch-triggered WebKit dialog initially lost its return focus. The final pass verified that closing Help returns focus to its launcher.
 - A fresh visit, finished trip, saved list of names, and canceled first mile all opened player setup directly. For an unfinished trip, **New game** showed the replacement prompt before name entry. Dismissing it or backing out of setup preserved the saved trip. **Start** opened guesses after names were entered.
 - Both engines opened the timed demo from **Help** during a real mile and returned to the saved distance, sightings, and guesses. Tests also restored an older save, handled an update from another tab, and played with device storage unavailable. All 18 deterministic game tests passed.
+- In a real game with simulated GPS, **+1** added a target icon and **Undo** removed one. A tally of 999 kept the latest icon in view after rotation. Permission and signal notices cleared when tracking recovered.
 
 ## Repeating the review
 
 1. Start with empty browser storage. Open **New game**, check that the names are blank, and enter two players. Start the game, edit the guesses and roster, and start the mile.
-2. Deny location, retry, and supply a simulated route. Count, undo, pause, reload, and resume. Compare the distance and count before and after the interruption.
+2. Deny location, retry, and supply a simulated route. Check that the GPS notice clears after a good fix. Tap **+1** and **Undo** and compare the icons with the tally. Pause, reload, and resume. Check that the icons, count, and distance survive.
 3. Review the final count, score the mile, and switch score views. With that trip unfinished, tap **New game** and check that confirmation comes before names. Dismiss it, then try again and back out of setup to check that progress survives both paths. Confirm again, enter names, and check that **Start** opens guesses directly. Repeat with a finished trip and check that **New game** goes directly to names.
 4. Open **Help**, select **Demo**, and let the sample mile finish. Return to the real trip and check its saved state.
 5. Repeat on a narrow phone and in landscape. Inspect dialogs, tap areas, keyboard focus, long target names, a six-player roster, and 200% text. Rerun the affected checks after each fix.

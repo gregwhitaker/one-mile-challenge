@@ -178,7 +178,7 @@ body[data-screen="start"] .masthead { display: none; }
   box-shadow: 2px 2px 0 var(--ink); font-size: 2rem; line-height: 1;
 }
 .panel, .roster-list, #readings, #score-switch, #standings, #winner-display { margin-top: 1.25rem; }
-legend, .spot-readout label { font-weight: 650; }
+legend, #demo-count label { font-weight: 650; }
 .field-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .field-heading h2 { font: 650 1.1rem/1.3 Lexend, system-ui, sans-serif; }
 .field-heading .text-button { color: var(--action); text-decoration: underline; text-underline-offset: .2em; }
@@ -213,23 +213,27 @@ legend, .spot-readout label { font-weight: 650; }
 .meter-line strong { color: var(--amber); font-variant-numeric: tabular-nums; font-size: 1.4rem; }
 .meter-track { overflow: hidden; height: .45rem; margin-top: .4rem; border-radius: 1rem; background: #475885; }
 .meter-track span { display: block; width: 0; height: 100%; background: var(--amber); transition: width .2s linear; }
-.signal-panel, .demo-sightings {
-  margin-top: 1rem; padding: .75rem .9rem; border-radius: .6rem; background: var(--pale);
-}
-.signal { font-weight: 650; }
-.signal-panel .help:empty { display: none; }
-.signal-panel .help:not(:empty) { margin-top: .15rem; }
-.signal-panel.tracking { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; font-size: .9rem; }
-.signal-panel.tracking .help { margin: 0; }
-.direct-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--action); font-weight: 600; }
-.demo-sightings { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .7rem; }
-.demo-sightings span { font-size: .9rem; }
-.demo-sightings strong { display: block; }
-#demo-objects { font-size: 1.22rem; }
+#gps-notice { margin-top: .65rem; color: var(--sign-text); font-size: .88rem; }
+#signal, .direct-link { color: var(--amber); }
+.direct-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .spot-counter { margin-top: 1rem; }
-.spot-readout, .spot-readout > div { display: flex; align-items: baseline; gap: .6rem; }
-.spot-readout { justify-content: space-between; align-items: center; margin-bottom: .5rem; }
-.spot-readout output, .score-number {
+.sighting-card {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: .7rem;
+  min-height: 3.5rem; padding: .75rem .9rem; border-radius: .6rem; background: var(--pale); color: var(--navy);
+}
+#demo-road-label { font-size: .9rem; }
+#sighting-tally { display: block; line-height: 1.25; overflow-wrap: anywhere; }
+#sighting-total { font: 800 2rem/1 var(--heading); font-variant-numeric: tabular-nums; }
+/* Anchor the newest sighting to the right edge, including when the phone rotates. */
+#sighting-icons {
+  display: flex; flex-direction: row-reverse; overflow-x: auto; white-space: nowrap; font-size: 1.45rem; line-height: 1.5;
+  scrollbar-width: none;
+}
+#sighting-objects { flex: none; }
+#sighting-icons::-webkit-scrollbar { display: none; }
+.spot-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; margin-top: .65rem; }
+#demo-count { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .6rem; }
+#spot-count, .score-number {
   font: 800 2.65rem/1 var(--heading); font-variant-numeric: tabular-nums; color: var(--navy);
 }
 .spot-button { min-height: 3.75rem; font-size: 1.25rem; }
@@ -399,12 +403,10 @@ dialog .roster-list { margin-top: .2rem; }
   #guess-panel { grid-row: 1 / span 2; margin-top: 0; }
   #standings { grid-row: 1; margin-top: 0; }
   #game-view[data-phase="ride"] .trip-head { grid-row: 1 / span 2; }
-  #game-view[data-phase="ride"] .controls { grid-row: 3; }
-  #ride-panel, #demo-sightings, #count-panel, #score-switch { grid-row: 1; margin-top: 0; }
-  #spot-counter, #readings { grid-row: 2; margin-top: .45rem; }
-  #game-view[data-phase="ride"] #round-guesses { grid-row: 3; }
-  #game-view[data-phase="ride"]:has(#spot-add[hidden]) .controls { grid-area: 2 / 2; }
-  #game-view[data-phase="ride"]:has(#spot-add[hidden]) #spot-counter { grid-area: 3 / 1; }
+  #game-view[data-phase="ride"] .controls { grid-area: 2 / 2; }
+  #spot-counter, #count-panel, #score-switch { grid-row: 1; margin-top: 0; }
+  #readings { grid-row: 2; margin-top: .45rem; }
+  #game-view[data-phase="ride"] #round-guesses { grid-area: 3 / 1 / auto / -1; }
   #winner-display { grid-area: 2 / 1; margin-top: .8rem; }
   #game-view[data-phase="final"] .controls { grid-area: 2 / 2; }
 }
