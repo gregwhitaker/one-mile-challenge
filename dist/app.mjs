@@ -597,10 +597,11 @@ function showDialog(id, opener) {
   opener?.focus({ preventScroll: true });
   byId(id).showModal();
 }
-function confirmChange(opener, title, description, actionLabel, callback) {
+function confirmChange(opener, title, description, actionLabel, callback, cancelLabel = "Back") {
   confirmAction = callback;
   byId("confirm-title").textContent = title;
   byId("confirm-description").textContent = description;
+  byId("keep").textContent = cancelLabel;
   byId("confirm").textContent = actionLabel;
   showDialog("confirm-dialog", opener);
 }
@@ -771,7 +772,8 @@ function requestNewTrip(opener, players) {
   } else if (isTripInProgress(trip)) {
     const progress = trip.round ? "Mile " + (trip.completed + 1) + " is open." :
       trip.completed + (trip.completed === 1 ? " mile scored." : " miles scored.");
-    confirmChange(opener, "Replace current game?", progress + " The new game replaces this one when you tap Start.", "Restart", () => openPlayerSetup(players));
+    confirmChange(opener, "Replace current game?", progress + " The new game replaces this one when you tap Start.",
+      "New game", () => openPlayerSetup(players), "Cancel");
   } else {
     openPlayerSetup(players);
   }
