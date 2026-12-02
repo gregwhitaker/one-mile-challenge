@@ -78,6 +78,10 @@ export function newTrip(players, chime = true) {
   };
 }
 
+export function isTripInProgress(trip) {
+  return !trip.ended && (Boolean(trip.round) || trip.completed > 0);
+}
+
 export function updatePlayers(trip, roster) {
   const round = trip.round;
   if (roster.length < 2 || trip.ended || (round && round.phase !== "guess")) return trip;

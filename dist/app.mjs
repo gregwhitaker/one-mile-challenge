@@ -1,4 +1,4 @@
-import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, makeId, newTrip, readTrip, titleCase, topics, updatePlayers, validCount } from "./game.mjs?v=road-trip-2";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, isTripInProgress, makeId, newTrip, readTrip, titleCase, topics, updatePlayers, validCount } from "./game.mjs?v=road-trip-3";
 import { MILE_METERS, MileMeter } from "./gps.mjs";
 
 const byId = id => document.getElementById(id);
@@ -40,7 +40,7 @@ function adopt(raw) {
   saved = raw;
   trip = readTrip(raw) ?? initialTrip();
   setupDraftReady = false;
-  if (!demoMode && (screen === "setup" || trip.players.length < 2)) screen = "start";
+  if (!demoMode && (screen === "setup" || !hasSavedGame())) screen = "start";
   if (trip.round?.phase !== "ride" || trip.round.owner !== tabId) {
     stopHardware();
     gpsStatus = resumeStatus();
@@ -429,7 +429,7 @@ function renderGuessRecap() {
 }
 
 function hasSavedGame() {
-  return trip.players.length >= 2;
+  return trip.ended || isTripInProgress(trip);
 }
 
 function renderStart() {
@@ -738,8 +738,13 @@ byId("setup-form").addEventListener("submit", event => {
   if (byId("setup-view").hidden) return;
   const players = draftPlayers(setupRoster);
   if (!players || players.length < 2) return;
-  if (hasSavedGame()) confirmChange(event.submitter, "Replace saved trip?", "Starting a new trip resets everyone’s points.", "Restart", () => startTrip(players));
-  else startTrip(players);
+  if (!isTripInProgress(trip)) {
+    startTrip(players);
+    return;
+  }
+  const progress = trip.round ? "Mile " + (trip.completed + 1) + " is open." :
+    trip.completed + (trip.completed === 1 ? " mile scored." : " miles scored.");
+  confirmChange(event.submitter, "Replace current game?", progress + " Starting over clears this game.", "Restart", () => startTrip(players));
 });
 function editPlayers(opener) {
   fillRoster(editRoster, trip.players);

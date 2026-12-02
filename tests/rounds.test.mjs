@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MileMeter, MILE_METERS, segmentMeters } from "../dist/gps.mjs";
-import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, newTrip, readTrip, topics, updatePlayers } from "../dist/game.mjs";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, isTripInProgress, newTrip, readTrip, topics, updatePlayers } from "../dist/game.mjs";
 
 const base = 1_800_000_000_000;
 const degreesPerMeter = 180 / (Math.PI * 6371008.8);
@@ -106,6 +106,20 @@ function ready(trip, guesses, actual) {
   Object.assign(t.round, { phase: "count", actual, meters: MILE_METERS });
   return t;
 }
+
+test("only an unfinished trip with an open or scored mile needs a replacement prompt", () => {
+  const roster = newTrip(pair);
+  const guessing = beginRound(roster);
+  const canceled = { ...guessing, round: null };
+  const scored = finishRound(ready(newTrip(pair), [2, 4], 2));
+  assert.equal(isTripInProgress(newTrip()), false);
+  assert.equal(isTripInProgress(readTrip(JSON.stringify(roster))), false);
+  assert.equal(isTripInProgress(readTrip(JSON.stringify(canceled))), false);
+  assert.equal(isTripInProgress(guessing), true);
+  assert.equal(isTripInProgress(scored), true);
+  assert.equal(isTripInProgress(endTrip(guessing)), false);
+  assert.equal(isTripInProgress(readTrip(JSON.stringify(endTrip(scored)))), false);
+});
 
 test("editing players on the guess screen keeps their guesses and earned points by ID", () => {
   const original = ["Sam", "Rowan", "Maya"].map(name => ({ id: name, name }));
