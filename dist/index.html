@@ -10,8 +10,8 @@
   <link rel="icon" href="data:,">
   <link rel="preload" href="./fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=navy-mile-2">
-  <script type="module" src="./app.mjs?v=navy-mile-4"></script>
+  <link rel="stylesheet" href="./styles.css?v=navy-mile-5">
+  <script type="module" src="./app.mjs?v=navy-mile-5"></script>
 </head>
 <body data-screen="start">
   <header class="masthead">
@@ -46,11 +46,8 @@
       <p>Guess how many roadside sights you’ll spot in the next mile.</p>
     </div>
     <div class="start-actions">
-      <p id="saved-trip-summary" class="saved-summary" hidden></p>
-      <button id="continue-trip" class="primary play-button" type="button" hidden>Continue</button>
-      <button id="start-trip" class="primary play-button" type="button">Start</button>
-      <button id="choose-players" class="text-button" type="button"><span class="people-icon" aria-hidden="true"></span><span id="roster-size">2 players</span></button>
-      <a class="text-button demo-link" href="./?mode=demo"><span class="demo-icon" aria-hidden="true"></span>Demo</a>
+      <button id="start-trip" class="primary play-button" type="button">New game</button>
+      <button id="continue-trip" class="text-button" type="button" hidden>Continue</button>
     </div>
   </main>
 
@@ -63,7 +60,7 @@
       </fieldset>
       <p id="setup-status" class="help" role="status"></p>
       <button id="setup-add" class="add-player" type="button" aria-label="Add player"><span aria-hidden="true">+</span> Add</button>
-      <button id="setup-start" class="primary play-button" type="submit" aria-describedby="setup-status">Start</button>
+      <button id="setup-start" class="primary play-button" type="submit" aria-describedby="setup-status" disabled>Start</button>
     </form>
   </main>
 
@@ -152,7 +149,10 @@
       <li><strong>Spot</strong><p>Start the mile. Tap +1 for each sighting until the mile ends.</p></li>
       <li><strong>Score</strong><p>Exact guesses earn 2 points. Otherwise, the closest earns 1. Tied winners each score.</p></li>
     </ol>
-    <form method="dialog"><button class="primary" type="submit">Done</button></form>
+    <form method="dialog" class="dialog-footer">
+      <a class="text-button demo-link" href="./?mode=demo"><span class="demo-icon" aria-hidden="true"></span>Demo</a>
+      <button class="primary" type="submit">Done</button>
+    </form>
   </dialog>
   <dialog id="players-dialog" aria-labelledby="players-title">
     <form id="players-form">

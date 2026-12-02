@@ -50,7 +50,7 @@ button, .text-button, .nav-link, summary { min-height: 44px; min-width: 44px; }
 :focus-visible { outline: 3px solid var(--vermilion); outline-offset: 3px; }
 :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 h1, h2, p, fieldset, dl, dd { margin: 0; }
-h1, h2, label, .player-name, button, .saved-summary { overflow-wrap: anywhere; }
+h1, h2, label, .player-name, button { overflow-wrap: anywhere; }
 fieldset { min-width: 0; padding: 0; border: 0; }
 legend { padding: 0; }
 .sr-only {
@@ -116,14 +116,7 @@ body[data-screen="start"] .masthead { display: none; }
 .start-heading h1 span { display: block; color: var(--vermilion); }
 .start-heading p { max-width: 31ch; margin-top: .9rem; color: var(--muted); font-size: 1.03rem; }
 .start-actions {
-  grid-area: actions; align-self: start; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .45rem .65rem; align-items: center;
-}
-.start-actions .primary, .saved-summary { grid-column: 1 / -1; }
-.saved-summary { font-size: .9rem; color: var(--muted); }
-.saved-summary::before {
-  content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .5rem;
-  border-radius: 50%; background: var(--action); vertical-align: .04em;
+  grid-area: actions; align-self: start; display: grid; gap: .45rem;
 }
 .primary, .secondary, .add-player {
   width: 100%; display: inline-flex; gap: .6rem; justify-content: center; align-items: center;
@@ -148,16 +141,6 @@ body[data-screen="start"] .masthead { display: none; }
   width: 1.12rem; height: 1.12rem; border: 1.5px solid currentColor; border-radius: 50%;
 }
 .demo-icon::after { width: .46rem; height: .52rem; margin-left: .1rem; background: currentColor; }
-.people-icon {
-  position: relative; flex: none; display: inline-block; width: 1.18rem; height: 1.04rem;
-  background: radial-gradient(circle at 36% 21%, currentColor 0 17%, transparent 20%),
-              radial-gradient(circle at 76% 31%, currentColor 0 14%, transparent 17%);
-}
-.people-icon::before, .people-icon::after {
-  content: ""; position: absolute; bottom: 6%; left: 1%; width: 70%; height: 48%;
-  border-radius: .45rem .45rem .11rem .11rem; background: currentColor;
-}
-.people-icon::after { left: 69%; width: 29%; height: 38%; border-bottom-left-radius: 0; }
 
 /* Play screens share the same reading order and primary action position. */
 .game-page { max-width: 36rem; margin: 0 auto; padding-top: clamp(1.1rem, 4svh, 2.75rem); }
@@ -325,7 +308,7 @@ dialog {
 dialog::backdrop { background: #171f3da8; }
 dialog h2 { margin-bottom: .85rem; font-size: clamp(2.2rem, 8vw, 3rem); }
 .dialog-footer { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
-.dialog-footer button { flex: 1 1 7rem; }
+.dialog-footer > * { flex: 1 1 7rem; }
 dialog .roster-list { margin-top: .2rem; }
 #new-trip { display: flex; margin: .55rem auto 0; }
 .how-to { list-style: none; padding: 0; margin: 0 0 1.25rem; }

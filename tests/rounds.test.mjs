@@ -87,6 +87,19 @@ test("resume keeps the measured distance without joining the two locations", () 
   assert.ok(crossing > 22 && crossing < 23);
 });
 
+const pair = [{ id: "sam", name: "Sam" }, { id: "riley", name: "Riley" }];
+
+test("a new real game is empty and needs two players to start", () => {
+  const empty = newTrip();
+  assert.deepEqual(empty.players, []);
+  assert.equal(beginRound(empty), empty);
+  const onePlayer = newTrip(pair.slice(0, 1));
+  assert.equal(beginRound(onePlayer), onePlayer);
+  const started = beginRound(newTrip(pair));
+  assert.deepEqual(started.players.map(p => p.name), ["Sam", "Riley"]);
+  assert.equal(started.round.phase, "guess");
+});
+
 function ready(trip, guesses, actual) {
   const t = beginRound(trip);
   t.round.guesses = Object.fromEntries(t.players.map((p, i) => [p.id, guesses[i]]));
@@ -111,7 +124,7 @@ test("editing players on the guess screen keeps their guesses and earned points 
 
 test("the random draw can reach either end of the catalog and avoids a repeat across cycles", t => {
   const random = t.mock.method(Math, "random", () => 0);
-  const fresh = newTrip();
+  const fresh = newTrip(pair);
   assert.equal(beginRound(fresh).round.topic, 0);
   random.mock.mockImplementation(() => 1 - Number.EPSILON);
   assert.equal(beginDemoRound().round.topic, topics.length - 1);
@@ -124,7 +137,7 @@ test("the random draw can reach either end of the catalog and avoids a repeat ac
 test("every target appears once per cycle even when a trip is reloaded between miles", () => {
   assert.ok(topics.length >= 60);
   assert.equal(new Set(topics.map(([singular]) => singular)).size, topics.length);
-  let trip = newTrip();
+  let trip = newTrip(pair);
   for (let cycle = 0; cycle < 2; cycle++) {
     const seen = new Set();
     for (let i = 0; i < topics.length; i++) {
@@ -142,7 +155,7 @@ test("every target appears once per cycle even when a trip is reloaded between m
 });
 
 test("older saves retain their chosen targets, guesses and score history", () => {
-  const old = beginRound(finishRound(ready(newTrip(), [2, 4], 4)));
+  const old = beginRound(finishRound(ready(newTrip(pair), [2, 4], 4)));
   delete old.drawnTopics;
   old.last.topic = 3;
   old.round.topic = 7;
@@ -156,7 +169,7 @@ test("older saves retain their chosen targets, guesses and score history", () =>
   assert.ok(![3, 7].includes(next.round.topic));
 });
 test("real trips start at zero and only a completed mile can be scored", () => {
-  const t = newTrip();
+  const t = newTrip(pair);
   assert.deepEqual(t.players.map(p => p.points), [0, 0]);
   const active = beginRound(t);
   assert.equal(finishRound(active), active);
@@ -165,7 +178,7 @@ test("real trips start at zero and only a completed mile can be scored", () => {
   assert.equal(readTrip(JSON.stringify(active)), null);
 });
 test("the ride clicker survives reload, respects both bounds and resets for the next mile", () => {
-  const guess = beginRound(newTrip());
+  const guess = beginRound(newTrip(pair));
   assert.equal(changeSightingCount(guess, 1), guess);
   const ride = { ...guess, round: { ...guess.round, phase: "ride", meters: 300 } };
   assert.equal(changeSightingCount(ride, -1), ride);
@@ -199,7 +212,7 @@ test("the sample mile reveals sightings, awards points, and can be played again"
   assert.equal(next.round.phase, "guess");
   assert.equal(next.round.meters, 0);
   assert.deepEqual(next.players, result.players);
-  assert.deepEqual(Object.values(beginRound(newTrip()).round.guesses), [0, 0]);
+  assert.deepEqual(Object.values(beginRound(newTrip(pair)).round.guesses), [0, 0]);
 });
 test("exact and equally close winners each score once, with totals surviving reload", () => {
   const empty = newTrip(["Maya","Leo","Sam"].map((name, i) => ({id: String(i), name})));
@@ -232,7 +245,7 @@ test("final standings use cumulative totals, give equal scores the same place an
 });
 
 test("ending an older trip mid-mile keeps earned points and closes the unfinished round", () => {
-  const scored = finishRound(ready(newTrip(), [2, 4], 2));
+  const scored = finishRound(ready(newTrip(pair), [2, 4], 2));
   const old = beginRound(scored);
   delete old.ended;
   const restored = readTrip(JSON.stringify(old));

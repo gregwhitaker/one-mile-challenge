@@ -1,10 +1,10 @@
 # One-Mile Challenge
 
-A mobile guessing game for road-trip passengers. Tap **Start** to see the first target with two players ready. To use names or add passengers, tap **2 players** before starting or **Players** while making guesses. Backing out of setup keeps your draft. **Help** opens the rules at any point.
+A mobile guessing game for road-trip passengers. Tap **New game**, enter at least two names, then tap **Start** to see the first target. **Add** makes room for another passenger. Backing out of setup keeps your draft for this visit. **Players** lets you edit the roster while making guesses, and **Help** opens the rules.
 
 Each mile reveals a random roadside target before everyone guesses. A trip uses all 60 targets before repeating one. Enter the guesses, tap **Start**, and allow location if prompted. During the mile, tap **+1** each time the group spots the target. **Undo** takes one off. At the finish, review the count and tap **Score**. An exact guess earns two points and the closest guess earns one. Tied winners each get the award.
 
-Choose **Demo** or append `?mode=demo` to the game URL for an eight-second simulated drive. Use the sample guesses or change them. Tap the clicker for each sighting or watch to use the sample count. Select **Score** to see the scoreboard. Demo scores stay in the tab’s session storage. **Exit** returns to the real trip.
+Open **Help** and choose **Demo** for an eight-second simulated drive, or append `?mode=demo` to the game URL. The demo supplies two sample players, Maya and Leo, with editable guesses. Tap the clicker for each sighting or watch to use the sample count. Select **Score** to see the scoreboard. Demo scores stay in the tab’s session storage. **Exit** returns to the real trip.
 
 Select **End** on the scoreboard to see everyone’s final points. The highest total wins, and players with the same total share a place. Ending during a mile asks before discarding that unscored round. Final standings stay saved until you start a new trip.
 
@@ -34,7 +34,7 @@ The first accurate fix anchors a round. Each subsequent accepted segment adds to
 
 Keep the game visible during the mile. Pausing, locking the phone or switching apps saves measured progress. Tap **Resume** to continue from the saved distance. When supported, the game requests a screen wake lock during tracking. The finish chime is optional.
 
-The game keeps coordinates in memory only during an active watch. It stores names, guesses, measured distance and scores in the browser on the device. On reload, **Continue** restores the game and **Standings** opens a finished trip. Tracking resumes when you tap **Resume**. Between miles, **Players** opens the roster. **Restart** uses the selected names and asks before replacing saved points.
+The game keeps coordinates in memory only during an active watch. It stores names, guesses, measured distance and scores in the browser on the device. Home always offers **New game**. **Continue** opens an unfinished trip, and **Scores** opens a finished trip’s results. Tracking resumes when you tap **Resume**. Between miles, **Players** opens the roster. **Restart** reuses the selected names and asks before replacing saved points.
 
 ## Checks
 

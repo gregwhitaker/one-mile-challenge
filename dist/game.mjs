@@ -74,8 +74,7 @@ export const makeId = () => globalThis.crypto?.randomUUID?.() ??
 export function newTrip(players, chime = true) {
   return {
     version: 1, completed: 0, ended: false, round: null, last: null, drawnTopics: [], chime,
-    players: players ? players.map(p => ({ id: p.id, name: p.name, points: 0 })) :
-      [1, 2].map(n => ({ id: makeId(), name: "Player " + n, points: 0 }))
+    players: (players ?? []).map(p => ({ id: p.id, name: p.name, points: 0 }))
   };
 }
 
@@ -90,7 +89,7 @@ export function updatePlayers(trip, roster) {
 }
 
 export function beginRound(trip) {
-  if (trip.ended || trip.round) return trip;
+  if (trip.ended || trip.round || trip.players.length < 2) return trip;
   const history = trip.drawnTopics ?? (trip.last ? [trip.last.topic] : []);
   const newCycle = history.length === topics.length;
   // At the cycle boundary the last draw becomes eligible again after one mile.

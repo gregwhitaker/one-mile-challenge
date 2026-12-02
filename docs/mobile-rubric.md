@@ -4,9 +4,9 @@ Score each facet independently. The target is **9/10 or higher on every row**.
 
 | Facet | Final score | What must work to earn 9/10 |
 | --- | --- | --- |
-| Speed to play | **9/10** | From a clean launch, one tap opens the first target and two editable guesses. Typing and location permission can wait. From a saved launch, one tap restores the current screen. |
+| Speed to play | **9/10** | One tap on **New game** opens blank name fields. After entering two names, **Start** opens the first target. **Continue** restores an unfinished game in one tap. The **Demo** link in **Help** opens sample guesses. Location permission can wait until the mile starts. |
 | Copy and clarity | **9/10** | Home explains the game in one sentence. Each round shows its target, the information needed now, and one prominent next action. Rules, past guesses, and roster changes are available when wanted. A GPS problem explains how to recover. |
-| Mobile usability | **9/10** | With the default roster, the main action is visible on a 320 × 568 phone and in 568 × 320 landscape. Interactive controls have at least a 44 × 44 CSS pixel target. Long names, six players, and 200% text reflow without horizontal scrolling. Inputs have accessible names, focus is visible, and dialogs return focus when closed. |
+| Mobile usability | **9/10** | With two named players, the main action is visible on a 320 × 568 phone and in 568 × 320 landscape. Interactive controls have at least a 44 × 44 CSS pixel target. Long names, six players, and 200% text reflow without horizontal scrolling. Inputs have accessible names, focus is visible, and dialogs return focus when closed. |
 | Visual polish | **9/10** | Across launch, setup, play, scoring, demo, and dialogs, use navy cards and cobalt actions with vermilion and amber accents. Check the postcard, focus rings, disabled controls, and backdrops against that palette. The target, live count, and winners each stand out at the right moment. |
 | Game continuity | **9/10** | Play through a real-trip flow with simulated location and through the timed demo. Verify counting, undo, permission recovery, pause, reload, resume, score totals, ties, roster edits, and replay. Replacing a saved trip requires confirmation. Demo play preserves the real trip. |
 
@@ -20,20 +20,21 @@ Score each facet independently. The target is **9/10 or higher on every row**.
 
 ## Results from this pass
 
-The browser review covered 151 screen and viewport observations in each of Chromium and WebKit. Phone sizes were 320 × 568, 360 × 640, 390 × 844, 430 × 932, 568 × 320, and 844 × 390 CSS pixels. Tablet and desktop checks used 768 × 1024 and 1280 × 800.
+The browser review covered 167 screen and viewport observations in each of Chromium and WebKit. Phone sizes were 320 × 568, 360 × 640, 390 × 844, 430 × 932, 568 × 320, and 844 × 390 CSS pixels. Tablet and desktop checks used 768 × 1024 and 1280 × 800.
 
 - The postcard, controls, score displays, and dialogs were reviewed together after the palette change. Primary button text has a 7.24:1 contrast ratio on cobalt. Card text measures 13.51:1 on navy.
-- The first review caught the launch button below the fold in landscape. The final layout kept start, count, score, replay, and GPS recovery actions in view with the default roster.
+- The first review caught the launch button below the fold in landscape. The final layout kept start, count, score, replay, and GPS recovery actions in view with two players.
 - Large-text inspection exposed a target heading breaking into single letters. Letting it take the full card width kept words legible. The final layout checks passed for horizontal overflow and tap sizes. Automated accessibility checks on the main screens and dialogs reported zero violations.
 - A touch-triggered WebKit dialog initially lost its return focus. The final pass verified that closing Help returns focus to its launcher.
-- Both engines completed a simulated mile and the timed demo. Tests also restored an older save, handled an update from another tab, and played with device storage unavailable. All 16 deterministic game tests passed, including the regression for preserving guesses and points during a roster edit.
+- A fresh visit showed **New game** and saved the roster only after two names were entered and the game started. A finished trip’s scores stayed available while a replacement game was being set up.
+- Both engines opened the timed demo from **Help** during a real mile and returned to the saved distance, sightings, and guesses. Tests also restored an older save, handled an update from another tab, and played with device storage unavailable. All 17 deterministic game tests passed.
 
 ## Repeating the review
 
-1. Start with empty browser storage. Count the taps to the first target, edit the guesses and roster, and start the mile.
+1. Start with empty browser storage. Open **New game**, check that the names are blank, and enter two players. Start the game, edit the guesses and roster, and start the mile.
 2. Deny location, retry, and supply a simulated route. Count, undo, pause, reload, and resume. Compare the distance and count before and after the interruption.
 3. Review the final count, score the mile, switch score views, play another mile, and end the trip. Check a tied finish and both choices in the replacement confirmation.
-4. Run **Demo** to its automatic finish. Return to the real trip and check its saved state.
+4. Open **Help**, select **Demo**, and let the sample mile finish. Return to the real trip and check its saved state.
 5. Repeat on a narrow phone and in landscape. Inspect dialogs, tap areas, keyboard focus, long target names, a six-player roster, and 200% text. Rerun the affected checks after each fix.
 
 <details>

@@ -1,4 +1,4 @@
-import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, makeId, newTrip, readTrip, titleCase, topics, updatePlayers, validCount } from "./game.mjs?v=road-trip-1";
+import { beginDemoRound, beginRound, changeSightingCount, demoSightings, endTrip, finalStandings, finishRound, makeId, newTrip, readTrip, titleCase, topics, updatePlayers, validCount } from "./game.mjs?v=road-trip-2";
 import { MILE_METERS, MileMeter } from "./gps.mjs";
 
 const byId = id => document.getElementById(id);
@@ -8,7 +8,7 @@ const demoKey = "one-mile-challenge.demo.v1";
 const demoSeconds = 8;
 const key = demoMode ? demoKey : "one-mile-challenge.trip.v1";
 const tripStorage = () => demoMode ? sessionStorage : localStorage;
-const initialTrip = () => demoMode ? beginDemoRound() : newTrip([]);
+const initialTrip = () => demoMode ? beginDemoRound() : newTrip();
 const tabId = makeId();
 let storageAvailable = true;
 function readStored() {
@@ -433,23 +433,9 @@ function hasSavedGame() {
 }
 
 function renderStart() {
-  const hasGame = hasSavedGame();
-  const summary = byId("saved-trip-summary");
-  summary.hidden = !hasGame;
   const resume = byId("continue-trip");
-  resume.hidden = !hasGame;
-  resume.textContent = trip.ended ? "Standings" : "Continue";
-  const start = byId("start-trip");
-  start.textContent = hasGame ? "Restart" : "Start";
-  start.classList.toggle("primary", !hasGame);
-  start.classList.toggle("play-button", !hasGame);
-  start.classList.toggle("text-button", hasGame);
-  byId("choose-players").hidden = hasGame;
-  byId("roster-size").textContent = (setupDraftReady ? setupRoster.children.length : 2) + " players";
-  if (hasGame) {
-    const detail = trip.ended ? trip.completed + (trip.completed === 1 ? " mile scored" : " miles scored") : "Mile " + (trip.completed + 1);
-    summary.textContent = detail + " · " + trip.players.length + " players";
-  }
+  resume.hidden = !hasSavedGame();
+  resume.textContent = trip.ended ? "Scores" : "Continue";
 }
 
 function render() {
@@ -533,6 +519,7 @@ function render() {
 
 if (demoMode) {
   byId("exit-demo").hidden = false;
+  document.querySelector(".demo-link").hidden = true;
   byId("edit-guesses-roster").hidden = true;
   byId("guess-help").hidden = false;
   byId("guess-help").textContent = demoSeconds + "-second demo. Tap each sighting or watch it count.";
@@ -702,9 +689,9 @@ function updateSetupState() {
   byId("setup-status").textContent = ready ? "" : "Enter a name for each player.";
 }
 
-function openPlayerSetup(players = trip.players, reset = false) {
-  if (!setupDraftReady || reset) {
-    fillRoster(setupRoster, players.length ? players : newTrip().players);
+function openPlayerSetup(players) {
+  if (!setupDraftReady || players !== undefined) {
+    fillRoster(setupRoster, players ?? []);
     setupDraftReady = true;
   }
   screen = "setup";
@@ -727,16 +714,8 @@ byId("home").addEventListener("click", event => {
 for (const button of document.querySelectorAll('[aria-controls="help-dialog"]')) {
   button.addEventListener("click", () => showDialog("help-dialog", button));
 }
-byId("choose-players").addEventListener("click", () => openPlayerSetup());
 byId("setup-back").addEventListener("click", goHome);
-byId("start-trip").addEventListener("click", () => {
-  if (hasSavedGame() || (setupDraftReady && byId("setup-start").disabled)) {
-    openPlayerSetup();
-    return;
-  }
-  const players = setupDraftReady ? draftPlayers(setupRoster) : newTrip().players;
-  if (players) startTrip(players);
-});
+byId("start-trip").addEventListener("click", () => openPlayerSetup());
 byId("continue-trip").addEventListener("click", () => {
   if (!hasSavedGame()) return;
   screen = "game";
@@ -787,7 +766,7 @@ byId("players-form").addEventListener("submit", event => {
   else save();
 });
 function requestNewTrip(players) {
-  if (!demoMode) { byId("players-dialog").close(); openPlayerSetup(players, true); return; }
+  if (!demoMode) { byId("players-dialog").close(); openPlayerSetup(players); return; }
   confirmChange(byId("primary"), "New demo?", "Everyone starts again at zero points.", "Restart", () => {
     scoreScope = "trip"; peek = false;
     if (commit(beginDemoRound(newTrip(players, trip.chime)))) focusHeading();
