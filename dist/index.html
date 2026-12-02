@@ -11,7 +11,7 @@
   <link rel="preload" href="./fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles.css?v=navy-mile-2">
-  <script type="module" src="./app.mjs?v=navy-mile-3"></script>
+  <script type="module" src="./app.mjs?v=navy-mile-4"></script>
 </head>
 <body data-screen="start">
   <header class="masthead">
@@ -23,8 +23,8 @@
       <div class="nav-actions">
         <button id="setup-back" class="nav-link" type="button" hidden>Back</button>
         <button id="menu" class="nav-link" type="button" hidden>Players</button>
-        <a id="exit-demo" class="nav-link" href="./" hidden>Exit demo</a>
-        <button class="help-button" type="button" aria-label="How to play" aria-haspopup="dialog" aria-controls="help-dialog">
+        <a id="exit-demo" class="nav-link" href="./" hidden>Exit</a>
+        <button class="help-button" type="button" aria-label="Help" aria-haspopup="dialog" aria-controls="help-dialog">
           <span class="help-icon" aria-hidden="true">?</span>
         </button>
       </div>
@@ -38,7 +38,7 @@
         <img src="./art/desert-mile-navy.webp" width="1020" height="680" alt="An orange station wagon follows a winding road through desert mesas." fetchpriority="high">
       </picture>
       <button id="show-help" class="help-button" type="button" aria-haspopup="dialog" aria-controls="help-dialog">
-        <span class="help-icon" aria-hidden="true">?</span> How to play
+        <span class="help-icon" aria-hidden="true">?</span> Help
       </button>
     </div>
     <div class="start-heading">
@@ -47,10 +47,10 @@
     </div>
     <div class="start-actions">
       <p id="saved-trip-summary" class="saved-summary" hidden></p>
-      <button id="continue-trip" class="primary play-button" type="button" hidden>Continue trip</button>
-      <button id="start-trip" class="primary play-button" type="button">Start trip</button>
+      <button id="continue-trip" class="primary play-button" type="button" hidden>Continue</button>
+      <button id="start-trip" class="primary play-button" type="button">Start</button>
       <button id="choose-players" class="text-button" type="button"><span class="people-icon" aria-hidden="true"></span><span id="roster-size">2 players</span></button>
-      <a class="text-button demo-link" href="./?mode=demo"><span class="demo-icon" aria-hidden="true"></span>Try demo</a>
+      <a class="text-button demo-link" href="./?mode=demo"><span class="demo-icon" aria-hidden="true"></span>Demo</a>
     </div>
   </main>
 
@@ -62,8 +62,8 @@
         <div id="setup-fields"></div>
       </fieldset>
       <p id="setup-status" class="help" role="status"></p>
-      <button id="setup-add" class="add-player" type="button"><span aria-hidden="true">+</span> Add player</button>
-      <button id="setup-start" class="primary play-button" type="submit" aria-describedby="setup-status">Start trip</button>
+      <button id="setup-add" class="add-player" type="button" aria-label="Add player"><span aria-hidden="true">+</span> Add</button>
+      <button id="setup-start" class="primary play-button" type="submit" aria-describedby="setup-status">Start</button>
     </form>
   </main>
 
@@ -84,7 +84,7 @@
     <section id="guess-panel" class="panel" aria-labelledby="guesses-label" hidden>
       <div class="field-heading">
         <h2 id="guesses-label">Player guesses</h2>
-        <button id="edit-guesses-roster" class="text-button" type="button" aria-haspopup="dialog">Edit players</button>
+        <button id="edit-guesses-roster" class="text-button" type="button" aria-haspopup="dialog">Players</button>
       </div>
       <div id="guess-rows"></div>
       <label class="sound-option"><input type="checkbox" id="chime" checked> Finish chime</label>
@@ -94,7 +94,7 @@
     <div id="ride-panel" class="signal-panel" hidden>
       <p class="signal" id="signal" role="status"></p>
       <p class="help" id="signal-detail"></p>
-      <a id="open-direct" class="direct-link" target="_blank" rel="noopener" hidden>Open in browser</a>
+      <a id="open-direct" class="direct-link" target="_blank" rel="noopener" hidden>Open browser</a>
     </div>
     <div class="demo-sightings" id="demo-sightings" hidden>
       <div><span>On the demo road</span><strong id="demo-tally" role="status"></strong></div>
@@ -105,14 +105,14 @@
         <div><label for="spot-count">Sightings</label><output id="spot-count" aria-live="polite" aria-atomic="true">0</output></div>
         <button id="spot-undo" class="text-button" type="button" aria-label="Undo last sighting" disabled>Undo</button>
       </div>
-      <button id="spot-add" class="primary spot-button" type="button" disabled>+1 sighting</button>
+      <button id="spot-add" class="primary spot-button" type="button" aria-label="+1 sighting" disabled>+1</button>
     </section>
     <section id="count-panel" class="panel" aria-label="Round tally" hidden>
       <div id="final-row"></div>
     </section>
 
     <div id="score-switch" role="group" aria-label="Score display" hidden>
-      <button type="button" data-scope="trip" aria-pressed="true">Trip points</button>
+      <button type="button" data-scope="trip" aria-pressed="true">Total</button>
       <button type="button" data-scope="mile" aria-pressed="false">Last mile</button>
     </div>
     <div id="readings" role="list" aria-label="Players’ scores" hidden></div>
@@ -130,14 +130,14 @@
     </table>
     <div class="controls">
       <button id="primary" class="primary" type="button"></button>
-      <button id="end-trip" class="text-button" type="button" hidden>End trip</button>
+      <button id="end-trip" class="text-button" type="button" hidden>End</button>
       <div class="minor-actions" id="minor-actions" hidden>
-        <button id="retry" class="text-button" type="button" hidden>Retry location</button>
-        <button id="discard" class="text-button" type="button">Cancel mile</button>
+        <button id="retry" class="text-button" type="button" hidden>Retry</button>
+        <button id="discard" class="text-button" type="button">Cancel</button>
       </div>
     </div>
     <details id="round-guesses" hidden>
-      <summary>Player guesses</summary>
+      <summary>Guesses</summary>
       <dl id="guess-recap"></dl>
     </details>
   </main>
@@ -152,20 +152,20 @@
       <li><strong>Spot</strong><p>Start the mile. Tap +1 for each sighting until the mile ends.</p></li>
       <li><strong>Score</strong><p>Exact guesses earn 2 points. Otherwise, the closest earns 1. Tied winners each score.</p></li>
     </ol>
-    <form method="dialog"><button class="primary" type="submit">Got it</button></form>
+    <form method="dialog"><button class="primary" type="submit">Done</button></form>
   </dialog>
   <dialog id="players-dialog" aria-labelledby="players-title">
     <form id="players-form">
       <h2 id="players-title">Trip players</h2>
       <div id="player-fields" class="roster-list"></div>
-      <button id="add-player" class="add-player" type="button"><span aria-hidden="true">+</span> Add player</button>
-      <div class="dialog-footer"><button id="close-players" class="secondary" type="button">Cancel</button><button class="primary" type="submit">Save players</button></div>
-      <button id="new-trip" class="text-button" type="button" hidden>New trip</button>
+      <button id="add-player" class="add-player" type="button" aria-label="Add player"><span aria-hidden="true">+</span> Add</button>
+      <div class="dialog-footer"><button id="close-players" class="secondary" type="button">Cancel</button><button class="primary" type="submit">Save</button></div>
+      <button id="new-trip" class="text-button" type="button" hidden>Restart</button>
     </form>
   </dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
     <h2 id="confirm-title"></h2><p id="confirm-description" class="help"></p>
-    <div class="dialog-footer"><button id="keep" class="secondary" type="button" autofocus>Go back</button><button id="confirm" class="primary" type="button"></button></div>
+    <div class="dialog-footer"><button id="keep" class="secondary" type="button" autofocus>Back</button><button id="confirm" class="primary" type="button"></button></div>
   </dialog>
 
   <template id="readout-template">

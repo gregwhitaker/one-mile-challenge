@@ -33,7 +33,7 @@ The browser review covered 151 screen and viewport observations in each of Chrom
 1. Start with empty browser storage. Count the taps to the first target, edit the guesses and roster, and start the mile.
 2. Deny location, retry, and supply a simulated route. Count, undo, pause, reload, and resume. Compare the distance and count before and after the interruption.
 3. Review the final count, score the mile, switch score views, play another mile, and end the trip. Check a tied finish and both choices in the replacement confirmation.
-4. Run **Try demo** to its automatic finish. Return to the real trip and check its saved state.
+4. Run **Demo** to its automatic finish. Return to the real trip and check its saved state.
 5. Repeat on a narrow phone and in landscape. Inspect dialogs, tap areas, keyboard focus, long target names, a six-player roster, and 200% text. Rerun the affected checks after each fix.
 
 <details>

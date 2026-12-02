@@ -313,7 +313,7 @@ function updateRideView() {
   progress.firstElementChild.style.width = distance / MILE_METERS * 100 + "%";
   if (demoMode) {
     updateDemoSightings();
-    byId("primary").textContent = "Finish demo mile";
+    byId("primary").textContent = "Finish";
     return;
   }
   if (byId("signal").textContent !== gpsStatus.title) byId("signal").textContent = gpsStatus.title;
@@ -323,7 +323,7 @@ function updateRideView() {
   direct.hidden = watching || !gpsStatus.retry || window.top === window || location.protocol !== "https:";
   if (!direct.hidden) direct.href = location.href;
   byId("retry").hidden = !watching || !gpsStatus.retry;
-  byId("primary").textContent = watching ? "Pause mile" : gpsStatus.retry ? "Retry location" : "Resume mile";
+  byId("primary").textContent = watching ? "Pause" : gpsStatus.retry ? "Retry" : "Resume";
 }
 
 function renderScores() {
@@ -438,9 +438,9 @@ function renderStart() {
   summary.hidden = !hasGame;
   const resume = byId("continue-trip");
   resume.hidden = !hasGame;
-  resume.textContent = trip.ended ? "View standings" : "Continue trip";
+  resume.textContent = trip.ended ? "Standings" : "Continue";
   const start = byId("start-trip");
-  start.textContent = hasGame ? "New trip" : "Start trip";
+  start.textContent = hasGame ? "Restart" : "Start";
   start.classList.toggle("primary", !hasGame);
   start.classList.toggle("play-button", !hasGame);
   start.classList.toggle("text-button", hasGame);
@@ -511,23 +511,23 @@ function render() {
   primary.classList.toggle("primary", !riding);
   if (phase === "final") {
     renderFinalStandings();
-    primary.textContent = demoMode ? "New demo" : "New trip";
+    primary.textContent = "Restart";
   } else if (phase === "score") {
     renderScores();
     if (peek) primary.textContent = "Back to Game";
-    else primary.textContent = trip.completed ? "Next mile" : "Play first mile";
+    else primary.textContent = trip.completed ? "Next" : "Start";
   } else if (phase === "guess") {
     byId("chime").checked = trip.chime;
     byId("chime").parentElement.hidden = !(window.AudioContext || window.webkitAudioContext);
     guessRows();
-    primary.textContent = demoMode ? "Start demo mile" : "Start mile";
+    primary.textContent = "Start";
   } else if (phase === "ride") {
     updateRideView();
   } else {
     byId("final-row").replaceChildren(stepper("actual", "Final count", round.actual, "final count", n => {
       if (trip.round?.phase === "count") patchRound({ actual: n }, false);
     }));
-    primary.textContent = "Score mile";
+    primary.textContent = "Score";
   }
 }
 
@@ -537,7 +537,6 @@ if (demoMode) {
   byId("guess-help").hidden = false;
   byId("guess-help").textContent = demoSeconds + "-second demo. Tap each sighting or watch it count.";
   byId("storage-note").textContent = "This demo lasts only while this page is open.";
-  document.querySelector('[data-scope="trip"]').textContent = "Demo points";
 }
 byId("spot-add").addEventListener("click", () => tapCounter(1));
 byId("spot-undo").addEventListener("click", () => tapCounter(-1));
@@ -590,7 +589,7 @@ byId("end-trip").addEventListener("click", () => {
     announce([byId("winner-label").textContent, byId("winner-names").textContent, byId("winner-total").textContent].join(". "));
   }
   if (roundId) {
-    confirmChange(byId("end-trip"), "End this trip?", "This mile won’t score. Your earlier points are saved.", "End trip", finish);
+    confirmChange(byId("end-trip"), "End this trip?", "This mile won’t score. Your earlier points are saved.", "End", finish);
   } else finish();
 });
 byId("retry").addEventListener("click", startGPS);
@@ -603,7 +602,7 @@ byId("discard").addEventListener("click", () => {
     if (commit({ ...trip, round: null })) focusHeading();
   };
   if (trip.round.phase === "guess") discard();
-  else confirmChange(byId("discard"), "Cancel this mile?", "This clears its guesses and distance. Your points are saved.", "Cancel mile", discard);
+  else confirmChange(byId("discard"), "Cancel this mile?", "This clears its guesses and distance. Your points are saved.", "Discard", discard);
 });
 
 function showDialog(id, opener) {
@@ -760,7 +759,7 @@ byId("setup-form").addEventListener("submit", event => {
   if (byId("setup-view").hidden) return;
   const players = draftPlayers(setupRoster);
   if (!players || players.length < 2) return;
-  if (hasSavedGame()) confirmChange(event.submitter, "Replace saved trip?", "Starting a new trip resets everyone’s points.", "Start new trip", () => startTrip(players));
+  if (hasSavedGame()) confirmChange(event.submitter, "Replace saved trip?", "Starting a new trip resets everyone’s points.", "Restart", () => startTrip(players));
   else startTrip(players);
 });
 function editPlayers(opener) {
@@ -784,12 +783,12 @@ byId("players-form").addEventListener("submit", event => {
     commit(updatePlayers(trip, players));
   };
   const removed = trip.players.filter(p => p.points > 0 && !players.some(n => n.id === p.id));
-  if (removed.length) confirmChange(event.submitter, "Remove scored players?", "This removes the points earned by " + removed.map(p => p.name).join(", ") + ".", "Save players", save);
+  if (removed.length) confirmChange(event.submitter, "Remove scored players?", "This removes the points earned by " + removed.map(p => p.name).join(", ") + ".", "Remove", save);
   else save();
 });
 function requestNewTrip(players) {
   if (!demoMode) { byId("players-dialog").close(); openPlayerSetup(players, true); return; }
-  confirmChange(byId("primary"), "New demo?", "Everyone starts again at zero points.", "Start demo", () => {
+  confirmChange(byId("primary"), "New demo?", "Everyone starts again at zero points.", "Restart", () => {
     scoreScope = "trip"; peek = false;
     if (commit(beginDemoRound(newTrip(players, trip.chime)))) focusHeading();
   });
