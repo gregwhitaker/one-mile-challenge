@@ -34,7 +34,7 @@ The first accurate fix anchors a round. Each subsequent accepted segment adds to
 
 Keep the game visible during the mile. Pausing, locking the phone or switching apps saves measured progress. Tap **Resume** to continue from the saved distance. When supported, the game requests a screen wake lock during tracking. The finish chime is optional.
 
-The game keeps coordinates in memory only during an active watch. It stores names, guesses, measured distance and scores in the browser on the device. Home always offers **New game**. **Continue** opens an unfinished trip, and **Scores** opens a finished trip’s results. Tracking resumes when you tap **Resume**. Between miles, **Players** opens the roster. **Restart** reuses the selected names. Starting over asks for confirmation only when an unfinished trip has an open or scored mile.
+The game keeps coordinates in memory only during an active watch. It stores names, guesses, measured distance and scores in the browser on the device. **Continue** opens an unfinished trip, and **Scores** opens a finished trip’s results. During an unfinished trip, tapping **New game** asks for confirmation before you enter names. The current trip stays saved until you tap **Start**. Tracking resumes when you tap **Resume**. Between miles, **Players** opens the roster and **Restart** reuses the selected names.
 
 ## Checks
 

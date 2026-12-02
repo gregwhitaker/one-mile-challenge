@@ -536,8 +536,8 @@ for (const button of document.querySelectorAll("[data-scope]")) button.addEventL
   announce(button.textContent + " shown.");
 });
 
-byId("primary").addEventListener("click", () => {
-  if (trip.ended) { requestNewTrip(trip.players); return; }
+byId("primary").addEventListener("click", event => {
+  if (trip.ended) { requestNewTrip(event.currentTarget, trip.players); return; }
   if (peek) { peek = false; render(); focusHeading(); return; }
   if (!trip.round) {
     scoreScope = "trip";
@@ -690,6 +690,7 @@ function updateSetupState() {
 }
 
 function openPlayerSetup(players) {
+  byId("players-dialog").close();
   if (!setupDraftReady || players !== undefined) {
     fillRoster(setupRoster, players ?? []);
     setupDraftReady = true;
@@ -715,7 +716,7 @@ for (const button of document.querySelectorAll('[aria-controls="help-dialog"]'))
   button.addEventListener("click", () => showDialog("help-dialog", button));
 }
 byId("setup-back").addEventListener("click", goHome);
-byId("start-trip").addEventListener("click", () => openPlayerSetup());
+byId("start-trip").addEventListener("click", event => requestNewTrip(event.currentTarget));
 byId("continue-trip").addEventListener("click", () => {
   if (!hasSavedGame()) return;
   screen = "game";
@@ -724,7 +725,11 @@ byId("continue-trip").addEventListener("click", () => {
   focusHeading();
 });
 byId("setup-add").addEventListener("click", () => addPlayer(setupRoster, ""));
-function startTrip(players) {
+byId("setup-form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (byId("setup-view").hidden) return;
+  const players = draftPlayers(setupRoster);
+  if (!players || players.length < 2) return;
   if (!commit(beginRound(newTrip(players, trip.chime)), false)) return;
   setupDraftReady = false;
   screen = "game";
@@ -732,19 +737,6 @@ function startTrip(players) {
   peek = false;
   render();
   focusHeading();
-}
-byId("setup-form").addEventListener("submit", event => {
-  event.preventDefault();
-  if (byId("setup-view").hidden) return;
-  const players = draftPlayers(setupRoster);
-  if (!players || players.length < 2) return;
-  if (!isTripInProgress(trip)) {
-    startTrip(players);
-    return;
-  }
-  const progress = trip.round ? "Mile " + (trip.completed + 1) + " is open." :
-    trip.completed + (trip.completed === 1 ? " mile scored." : " miles scored.");
-  confirmChange(event.submitter, "Replace current game?", progress + " Starting over clears this game.", "Restart", () => startTrip(players));
 });
 function editPlayers(opener) {
   fillRoster(editRoster, trip.players);
@@ -770,16 +762,23 @@ byId("players-form").addEventListener("submit", event => {
   if (removed.length) confirmChange(event.submitter, "Remove scored players?", "This removes the points earned by " + removed.map(p => p.name).join(", ") + ".", "Remove", save);
   else save();
 });
-function requestNewTrip(players) {
-  if (!demoMode) { byId("players-dialog").close(); openPlayerSetup(players); return; }
-  confirmChange(byId("primary"), "New demo?", "Everyone starts again at zero points.", "Restart", () => {
-    scoreScope = "trip"; peek = false;
-    if (commit(beginDemoRound(newTrip(players, trip.chime)))) focusHeading();
-  });
+function requestNewTrip(opener, players) {
+  if (demoMode) {
+    confirmChange(opener, "New demo?", "Everyone starts again at zero points.", "Restart", () => {
+      scoreScope = "trip"; peek = false;
+      if (commit(beginDemoRound(newTrip(players, trip.chime)))) focusHeading();
+    });
+  } else if (isTripInProgress(trip)) {
+    const progress = trip.round ? "Mile " + (trip.completed + 1) + " is open." :
+      trip.completed + (trip.completed === 1 ? " mile scored." : " miles scored.");
+    confirmChange(opener, "Replace current game?", progress + " The new game replaces this one when you tap Start.", "Restart", () => openPlayerSetup(players));
+  } else {
+    openPlayerSetup(players);
+  }
 }
-byId("new-trip").addEventListener("click", () => {
+byId("new-trip").addEventListener("click", event => {
   const players = draftPlayers(editRoster);
-  if (players && !trip.round) requestNewTrip(players);
+  if (players && !trip.round) requestNewTrip(event.currentTarget, players);
 });
 
 // A direct demo visit starts on guesses. Keep its draw even if the page reloads before the first tap.
