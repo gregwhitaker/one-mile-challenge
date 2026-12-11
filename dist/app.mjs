@@ -114,17 +114,23 @@ function ringChime() {
   const ctx = chimeContext;
   if (!ctx || ctx.state !== "running") return;
   try {
-    [784, 1175].forEach((frequency, i) => {
-      const t = ctx.currentTime + i * .14;
+    const notes = [[1047, .24], [880, .24], [698, .72]];
+    let start = ctx.currentTime;
+    notes.forEach(([frequency, duration], i) => {
+      const end = start + duration;
       const note = ctx.createOscillator();
       const volume = ctx.createGain();
+      note.type = "triangle";
       note.frequency.value = frequency;
-      volume.gain.setValueAtTime(.001, t);
-      volume.gain.exponentialRampToValueAtTime(.07, t + .012);
-      volume.gain.exponentialRampToValueAtTime(.001, t + .38);
+      volume.gain.setValueAtTime(0, start);
+      volume.gain.linearRampToValueAtTime(.4, start + .015);
+      volume.gain.linearRampToValueAtTime(.3, end - .08);
+      volume.gain.linearRampToValueAtTime(0, end);
       note.connect(volume).connect(ctx.destination);
-      if (i === 1) note.onended = () => { void ctx.close().catch(() => {}); };
-      note.start(t); note.stop(t + .39);
+      if (i === notes.length - 1) note.onended = () => { void ctx.close().catch(() => {}); };
+      note.start(start);
+      note.stop(end);
+      start = end + .12;
     });
     chimeContext = null;
   } catch { /* stopHardware closes the context if audio was interrupted. */ }
